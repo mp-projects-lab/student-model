@@ -27,11 +27,17 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
   useEffect(() => {
     if (!isOpen) return
 
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
   }, [isOpen, onClose])
 
   if (!isOpen) return null
@@ -365,30 +371,30 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                       </li>
                       <li>
                         <strong className="text-ink">
-                          Gráfica de radar comparativa:
+                          Diferencia frente al grupo:
                         </strong>{' '}
-                        al desplegarla, superpone las 4 puntas del alumno (
-                        <strong className="text-ink">línea sólida</strong>)
-                        sobre las de su grupo (
-                        <strong className="text-ink">línea punteada</strong>).
-                        Donde sobresale, va por encima; donde queda dentro,
-                        puede necesitar apoyo.
+                        la línea central marca el promedio del curso (
+                        <span className="font-mono-num text-ink">0</span>);
+                        hacia la izquierda el alumno está por debajo y hacia la
+                        derecha por encima, medido en{' '}
+                        <span className="font-mono-num text-ink">pts</span>{' '}
+                        (puntos porcentuales de diferencia: Alumno − Grupo).
                       </li>
                     </ul>
                   </div>
 
                   <div className="pt-3 border-t border-line flex flex-wrap items-center gap-3.5 text-[11px] text-ink">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-3.5 h-0.5 bg-ink inline-block" />
-                      Estudiante
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-muted">
-                      <span className="w-3.5 border-b border-dashed border-muted inline-block" />
-                      Grupo
-                    </span>
                     <span className="inline-flex items-center gap-1.5 text-muted">
                       <span className="w-0.5 h-3 bg-ink/60 inline-block rounded-full" />
                       Prom. en barra
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-safe">
+                      <span className="w-2.5 h-2.5 rounded-full bg-safe inline-block" />
+                      Favorable
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-risk">
+                      <span className="w-2.5 h-2.5 rounded-full bg-risk inline-block" />
+                      Mayor malestar
                     </span>
                   </div>
                 </div>

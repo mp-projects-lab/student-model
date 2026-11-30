@@ -1,10 +1,8 @@
 import {
   AlertCircle,
   ArrowRight,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   ClipboardList,
   Info,
   Loader2,
@@ -29,7 +27,6 @@ import {
   getCourseLabel,
   getEmotionLabel,
   getIntentLabel,
-  getRadarDimensionLabel,
 } from '../../utils/labels'
 import {
   getCognitiveLevelLabel,
@@ -39,7 +36,6 @@ import {
   getTrendSummary,
 } from '../../utils/pedagogical'
 import { getStatusInfo } from '../../utils/status'
-import { SpiderChart } from '../charts/SpiderChart'
 import { TimelineChart } from '../charts/TimelineChart'
 import { StatusBadge } from '../students/StatusBadge'
 import { ForumPostCard } from './ForumPostCard'
@@ -77,12 +73,19 @@ export function StudentDetailModal({
   const [activeTab, setActiveTab] = useState<ModalTab>('resumen')
   const [selectedPostIdx, setSelectedPostIdx] = useState(0)
   const [postStatusFilter, setPostStatusFilter] = useState<StatusFilter>('')
-  const [showTechnicalDetails, setShowTechnicalDetails] = useState(false)
   const postCardRefs = useRef<Record<number, HTMLDivElement | null>>({})
   const contentRef = useRef<HTMLDivElement | null>(null)
 
   const { student: detailedStudent, isLoading, error, refetch } =
     useStudentDetail(studentId)
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -535,78 +538,142 @@ export function StudentDetailModal({
                   ) : null}
                 </div>
 
-                {/* 3. Acordeón opcional: Comparativa con el grupo y datos adicionales */}
+                {/* 4. Comparativa con el grupo y datos adicionales (siempre visible) */}
                 <div className="border border-line rounded-xl overflow-hidden">
-                  <button
-                    type="button"
-                    aria-expanded={showTechnicalDetails}
-                    onClick={() =>
-                      setShowTechnicalDetails((current) => !current)
-                    }
-                    className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-ink hover:bg-row-hover transition cursor-pointer"
-                  >
-                    <span>Ver comparativa con su grupo y datos de actividad</span>
-                    {showTechnicalDetails ? (
-                      <ChevronUp size={15} className="text-muted" />
-                    ) : (
-                      <ChevronDown size={15} className="text-muted" />
-                    )}
-                  </button>
+                  <div className="px-4 py-3 text-xs font-semibold text-ink">
+                    Comparativa con su grupo y datos de actividad
+                  </div>
 
-                  {showTechnicalDetails && (
-                    <div className="p-4 border-t border-line grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-                      {/* Izquierda: Comparativa visual Alumno vs Curso */}
-                      <div className="md:col-span-5 border border-line rounded-xl p-4 flex flex-col items-center justify-between gap-2">
-                        <div className="text-center">
+                  <div className="p-4 border-t border-line grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                      {/* Izquierda: Brecha frente al promedio del grupo */}
+                      <div className="md:col-span-5 border border-line rounded-xl p-4 flex flex-col justify-between gap-4">
+                        <div>
                           <div className="text-xs font-bold text-ink">
-                            Alumno vs. Promedio del curso
+                            Diferencia frente al grupo
                           </div>
-                          <div className="flex items-center justify-center gap-3.5 text-[11px] text-muted mt-1">
-                            <span className="inline-flex items-center gap-1.5">
-                              <span className="w-3 h-0.5 bg-ink inline-block" />
-                              Estudiante
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <span className="w-3 border-b border-dashed border-muted inline-block" />
-                              Grupo
-                            </span>
-                          </div>
+                          <p className="text-[11px] text-muted mt-0.5">
+                            Puntos porcentuales por encima o debajo del promedio
+                            del curso
+                          </p>
                         </div>
 
-                        <SpiderChart
-                          data={student.radar_chart_data}
-                          comparisonData={
-                            courseAvgRadar.length > 0
-                              ? courseAvgRadar
-                              : undefined
-                          }
-                          variant="comparative"
-                        />
+                        <div className="space-y-4 my-auto">
+                          {[
+                            {
+                              key: 'distress',
+                              label: 'Malestar',
+                              studentScore: affective.avg_distress_pct,
+                              groupScore: avgDistress,
+                              lowerIsBetter: true,
+                            },
+                            {
+                              key: 'engagement',
+                              label: 'Participación',
+                              studentScore: behavioral.engagement_score_pct,
+                              groupScore: avgEngagement,
+                              lowerIsBetter: false,
+                            },
+                            {
+                              key: 'cognitive',
+                              label: 'Enfoque',
+                              studentScore: cognitive.cognitive_mastery_pct,
+                              groupScore: avgCognitive,
+                              lowerIsBetter: false,
+                            },
+                          ].map((item) => {
+                            const hasGroup = item.groupScore !== undefined
+                            const rawDelta = hasGroup
+                              ? item.studentScore - item.groupScore!
+                              : 0
+                            const delta = Number(rawDelta.toFixed(1))
+                            const isNeutral = Math.abs(delta) < 0.05
+                            const isFavorable = item.lowerIsBetter
+                              ? delta < 0
+                              : delta > 0
+                            const halfWidth = Math.min(50, Math.abs(delta) / 2)
 
-                        <div className="w-full grid grid-cols-2 gap-x-4 gap-y-2 pt-3 border-t border-line">
-                          {student.radar_chart_data.map((metric, index) => {
-                            const avgScore = courseAvgRadar[index]?.score
+                            const deltaTextClass = isNeutral
+                              ? 'text-muted'
+                              : isFavorable
+                                ? 'text-safe'
+                                : item.lowerIsBetter
+                                  ? 'text-risk'
+                                  : 'text-caution'
+
+                            const barColorClass = isNeutral
+                              ? 'bg-muted'
+                              : isFavorable
+                                ? 'bg-safe'
+                                : item.lowerIsBetter
+                                  ? 'bg-risk'
+                                  : 'bg-caution'
+
+                            const deltaLabel = !hasGroup
+                              ? 'Sin ref.'
+                              : isNeutral
+                                ? 'Igual al grupo'
+                                : `${delta > 0 ? '+' : ''}${delta.toFixed(1)} pts`
+
                             return (
-                              <div
-                                key={metric.dimension}
-                                className="flex flex-col"
-                              >
-                                <span className="text-[11px] text-muted leading-tight">
-                                  {getRadarDimensionLabel(metric.dimension)}
-                                </span>
-                                <div className="flex items-baseline gap-1 font-mono-num whitespace-nowrap mt-0.5">
-                                  <span className="text-xs font-semibold text-ink">
-                                    {formatPercent(metric.score)}
+                              <div key={item.key} className="space-y-1.5">
+                                <div className="flex items-baseline justify-between gap-2 text-xs">
+                                  <span className="font-semibold text-ink">
+                                    {item.label}
                                   </span>
-                                  {avgScore !== undefined && (
-                                    <span className="text-[11px] text-muted">
-                                      / {formatPercent(avgScore)}
+                                  <span
+                                    className={`font-mono-num text-[11px] font-semibold ${deltaTextClass}`}
+                                  >
+                                    {deltaLabel}
+                                  </span>
+                                </div>
+
+                                <div
+                                  className="relative w-full h-2 rounded-full bg-line overflow-hidden"
+                                  title={
+                                    hasGroup
+                                      ? `${item.label}: alumno ${formatPercent(item.studentScore)} vs. grupo ${formatPercent(item.groupScore!)} (${deltaLabel})`
+                                      : `${item.label}: ${formatPercent(item.studentScore)}`
+                                  }
+                                >
+                                  <div className="absolute left-1/2 top-0 bottom-0 w-px bg-ink/35 z-10" />
+                                  {hasGroup && !isNeutral && (
+                                    <div
+                                      className={`absolute top-0 bottom-0 rounded-full transition-all duration-300 ${barColorClass}`}
+                                      style={
+                                        delta > 0
+                                          ? {
+                                              left: '50%',
+                                              width: `${halfWidth}%`,
+                                            }
+                                          : {
+                                              right: '50%',
+                                              width: `${halfWidth}%`,
+                                            }
+                                      }
+                                    />
+                                  )}
+                                </div>
+
+                                <div className="flex items-center justify-between text-[10px] text-muted font-mono-num">
+                                  <span>
+                                    Alumno: {formatPercent(item.studentScore)}
+                                  </span>
+                                  {hasGroup && (
+                                    <span>
+                                      Grupo: {formatPercent(item.groupScore!)}
                                     </span>
                                   )}
                                 </div>
                               </div>
                             )
                           })}
+                        </div>
+
+                        <div className="pt-2.5 border-t border-line flex items-center justify-between gap-2 text-[10px] text-muted">
+                          <span>← Menor al promedio</span>
+                          <span className="text-right">
+                            Mayor al promedio →
+                          </span>
                         </div>
                       </div>
 
@@ -679,8 +746,7 @@ export function StudentDetailModal({
                           </span>
                         </div>
                       </div>
-                    </div>
-                  )}
+                  </div>
                 </div>
               </div>
             )}
