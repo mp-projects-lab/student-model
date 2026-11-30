@@ -115,7 +115,7 @@ export function getIntentTeacherDescription(intent: string): string {
     case 'Course Logistics & Social':
     case 'Course Logistics':
     case 'Peer Support':
-      return 'Consultas prácticas o saludos'
+      return 'Avisos del curso, logística o mensajes sociales'
     default:
       return getIntentLabel(intent)
   }
@@ -133,7 +133,7 @@ export function getIntentShortAction(intent: string): string {
       return 'Explicando o sintetizando'
     case 'Course Logistics & Social':
     case 'Course Logistics':
-      return 'Logística o saludo'
+      return 'Logística y social'
     case 'Peer Support':
       return 'Apoyando a compañeros'
     default:

@@ -41,7 +41,7 @@ export const INTENT_LABELS: Record<string, string> = {
   'Triggering (Questioning)': 'Preguntas y dudas',
   'Exploration (Discussion)': 'Debate y reflexión',
   'Integration (Synthesis)': 'Explicación y síntesis',
-  'Course Logistics & Social': 'Logística y avisos',
+  'Course Logistics & Social': 'Logística y social',
   // Etiquetas heredadas (compatibilidad)
   'Conceptual Discussion': 'Debate conceptual',
   'Seeking Clarification': 'Búsqueda de aclaración',

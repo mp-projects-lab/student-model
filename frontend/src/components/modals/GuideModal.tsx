@@ -5,7 +5,7 @@ import {
   Compass,
   Heart,
   MousePointerClick,
-  Radar,
+  SlidersHorizontal,
   Table2,
   TrendingUp,
   UserCheck,
@@ -268,20 +268,18 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                 <div className="p-4 rounded-xl border border-line space-y-2.5">
                   <div className="flex items-center gap-2.5">
                     <span className="w-7 h-7 rounded-lg border border-line bg-row-hover flex items-center justify-center shrink-0">
-                      <Radar size={14} strokeWidth={2} />
+                      <SlidersHorizontal size={14} strokeWidth={2} />
                     </span>
                     <span className="font-bold text-ink">
                       Perfil multidimensional
                     </span>
                   </div>
                   <p className="text-muted">
-                    Gráfica de radar que resume el promedio del curso en 4
-                    puntas: cuanto más abierta hacia el borde, más alto es el
-                    valor. Busca valores altos en{' '}
-                    <strong className="text-ink">Participación</strong>,{' '}
-                    <strong className="text-ink">Cognitiva</strong> (calidad) y{' '}
-                    <strong className="text-ink">Estabilidad</strong>, y bajos
-                    en <strong className="text-ink">Malestar</strong>.
+                    Resume el promedio del curso (0–100%) en las 3 dimensiones
+                    principales: busca valores bajos en{' '}
+                    <strong className="text-ink">Malestar</strong> y altos en{' '}
+                    <strong className="text-ink">Participación</strong> y{' '}
+                    <strong className="text-ink">Enfoque</strong>.
                   </p>
                 </div>
 
@@ -319,7 +317,7 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                   <p className="text-muted">
                     Muestra para qué usan el foro: <em>Preguntas y dudas</em>,{' '}
                     <em>Debate y reflexión</em>, <em>Explicación y síntesis</em>{' '}
-                    o <em>Logística y avisos</em>.{' '}
+                    o <em>Logística y social</em>.{' '}
                     <strong className="text-ink">Haz clic</strong> para filtrar.
                   </p>
                 </div>
