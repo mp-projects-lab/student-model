@@ -22,6 +22,7 @@ import type {
 import {
   formatDateTime,
   formatNumber,
+  formatPercent,
   formatShortDate,
 } from '../../utils/formatters'
 import {
@@ -322,11 +323,11 @@ export function StudentDetailModal({
                         <span
                           className={`text-2xl font-bold leading-none ${statusInfo.textClass}`}
                         >
-                          {affective.avg_distress_pct.toFixed(0)}%
+                          {formatPercent(affective.avg_distress_pct)}
                         </span>
                         {avgDistress !== undefined && (
                           <span className="text-[11px] text-muted">
-                            Grupo: {avgDistress.toFixed(0)}%
+                            Grupo: {formatPercent(avgDistress)}
                           </span>
                         )}
                       </div>
@@ -344,7 +345,7 @@ export function StudentDetailModal({
                             style={{
                               left: `${Math.min(100, Math.max(0, avgDistress))}%`,
                             }}
-                            title={`Promedio del grupo: ${avgDistress.toFixed(0)}%`}
+                            title={`Promedio del grupo: ${formatPercent(avgDistress)}`}
                           />
                         )}
                       </div>
@@ -372,11 +373,11 @@ export function StudentDetailModal({
                     <div className="space-y-2">
                       <div className="flex items-baseline justify-between gap-2 font-mono-num">
                         <span className="text-2xl font-bold text-ink leading-none">
-                          {behavioral.engagement_score_pct.toFixed(0)}%
+                          {formatPercent(behavioral.engagement_score_pct)}
                         </span>
                         {avgEngagement !== undefined && (
                           <span className="text-[11px] text-muted">
-                            Grupo: {avgEngagement.toFixed(0)}%
+                            Grupo: {formatPercent(avgEngagement)}
                           </span>
                         )}
                       </div>
@@ -394,7 +395,7 @@ export function StudentDetailModal({
                             style={{
                               left: `${Math.min(100, Math.max(0, avgEngagement))}%`,
                             }}
-                            title={`Promedio del grupo: ${avgEngagement.toFixed(0)}%`}
+                            title={`Promedio del grupo: ${formatPercent(avgEngagement)}`}
                           />
                         )}
                       </div>
@@ -436,11 +437,11 @@ export function StudentDetailModal({
                     <div className="space-y-2">
                       <div className="flex items-baseline justify-between gap-2 font-mono-num">
                         <span className="text-2xl font-bold text-ink leading-none">
-                          {cognitive.cognitive_mastery_pct.toFixed(0)}%
+                          {formatPercent(cognitive.cognitive_mastery_pct)}
                         </span>
                         {avgCognitive !== undefined && (
                           <span className="text-[11px] text-muted">
-                            Grupo: {avgCognitive.toFixed(0)}%
+                            Grupo: {formatPercent(avgCognitive)}
                           </span>
                         )}
                       </div>
@@ -458,7 +459,7 @@ export function StudentDetailModal({
                             style={{
                               left: `${Math.min(100, Math.max(0, avgCognitive))}%`,
                             }}
-                            title={`Promedio del grupo: ${avgCognitive.toFixed(0)}%`}
+                            title={`Promedio del grupo: ${formatPercent(avgCognitive)}`}
                           />
                         )}
                       </div>
@@ -595,11 +596,11 @@ export function StudentDetailModal({
                                 </span>
                                 <div className="flex items-baseline gap-1 font-mono-num whitespace-nowrap mt-0.5">
                                   <span className="text-xs font-semibold text-ink">
-                                    {metric.score.toFixed(0)}%
+                                    {formatPercent(metric.score)}
                                   </span>
                                   {avgScore !== undefined && (
                                     <span className="text-[11px] text-muted">
-                                      / {avgScore.toFixed(0)}%
+                                      / {formatPercent(avgScore)}
                                     </span>
                                   )}
                                 </div>
@@ -623,7 +624,7 @@ export function StudentDetailModal({
                           <span
                             className={`font-mono-num text-sm font-bold shrink-0 ${getStatusInfo(affective.max_distress_pct).textClass}`}
                           >
-                            {affective.max_distress_pct.toFixed(0)}%
+                            {formatPercent(affective.max_distress_pct)}
                           </span>
                         </div>
 

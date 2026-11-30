@@ -153,7 +153,6 @@ function Main() {
 
         <StudentsTable
           students={students}
-          courseRadars={analytics?.course_radars ?? {}}
           isLoading={isStudentsLoading}
           error={studentsError}
           onSelectStudent={setActiveStudentId}

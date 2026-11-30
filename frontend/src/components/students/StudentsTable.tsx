@@ -1,5 +1,6 @@
 import { AlertCircle, FileText, RefreshCw } from 'lucide-react'
-import type { RadarMetric, StudentListItem } from '../../types/student'
+import type { StudentListItem } from '../../types/student'
+import { formatPercent } from '../../utils/formatters'
 import {
   getCourseLabel,
   getEmotionLabel,
@@ -10,23 +11,14 @@ import { StatusBadge } from './StatusBadge'
 
 interface StudentsTableProps {
   students: StudentListItem[]
-  courseRadars: Record<string, RadarMetric[]>
   isLoading: boolean
   error: string | null
   onSelectStudent: (studentId: string) => void
   onRetry: () => void
 }
 
-function getCourseAvgByDimension(
-  radar: RadarMetric[],
-  dimension: string,
-): number | undefined {
-  return radar.find((metric) => metric.dimension === dimension)?.score
-}
-
 export function StudentsTable({
   students,
-  courseRadars,
   isLoading,
   error,
   onSelectStudent,
@@ -48,7 +40,7 @@ export function StudentsTable({
             </th>
             <th
               className="py-3.5 px-3 font-medium whitespace-nowrap"
-              title="Porcentaje del alumno / promedio de su grupo"
+              title="Porcentaje promedio de malestar del alumno"
             >
               Malestar
             </th>
@@ -57,13 +49,13 @@ export function StudentsTable({
             </th>
             <th
               className="py-3.5 px-3 font-medium whitespace-nowrap"
-              title="Porcentaje del alumno / promedio de su grupo"
+              title="Porcentaje de participación del alumno"
             >
               Participación
             </th>
             <th
               className="py-3.5 px-3 font-medium whitespace-nowrap"
-              title="Porcentaje del alumno / promedio de su grupo"
+              title="Porcentaje de enfoque cognitivo del alumno"
             >
               Enfoque
             </th>
@@ -122,21 +114,6 @@ export function StudentsTable({
             students.map((student) => {
               const { behavioral, affective, cognitive } = student.dimensions
               const statusInfo = getStatusInfo(affective.avg_distress_pct)
-              const courseAvgRadar =
-                courseRadars[student.course_type] ?? courseRadars.ALL ?? []
-
-              const avgDistress = getCourseAvgByDimension(
-                courseAvgRadar,
-                'Distress Risk',
-              )
-              const avgEngagement = getCourseAvgByDimension(
-                courseAvgRadar,
-                'Behavioral Engagement',
-              )
-              const avgCognitive = getCourseAvgByDimension(
-                courseAvgRadar,
-                'Cognitive Depth',
-              )
 
               return (
                 <tr
@@ -158,60 +135,30 @@ export function StudentsTable({
                   </td>
                   <td
                     className="py-4 px-3 font-mono-num whitespace-nowrap"
-                    title={
-                      avgDistress !== undefined
-                        ? `Alumno: ${affective.avg_distress_pct.toFixed(1)}% · Promedio del grupo: ${avgDistress.toFixed(0)}%`
-                        : `Malestar del alumno: ${affective.avg_distress_pct.toFixed(1)}%`
-                    }
+                    title={`Malestar promedio del alumno: ${formatPercent(affective.avg_distress_pct)}`}
                   >
                     <span className={`font-bold ${statusInfo.textClass}`}>
-                      {affective.avg_distress_pct.toFixed(1)}%
+                      {formatPercent(affective.avg_distress_pct)}
                     </span>
-                    {avgDistress !== undefined && (
-                      <span className="text-muted">
-                        {' '}
-                        / {avgDistress.toFixed(0)}%
-                      </span>
-                    )}
                   </td>
                   <td className="py-4 px-3 text-ink whitespace-nowrap">
                     {getEmotionLabel(affective.primary_emotion)}
                   </td>
                   <td
                     className="py-4 px-3 font-mono-num whitespace-nowrap"
-                    title={
-                      avgEngagement !== undefined
-                        ? `Alumno: ${behavioral.engagement_score_pct.toFixed(1)}% (${behavioral.total_posts} mensajes · ${behavioral.unique_active_days} días) · Promedio del grupo: ${avgEngagement.toFixed(0)}%`
-                        : `${behavioral.total_posts} mensajes · ${behavioral.unique_active_days} días activos`
-                    }
+                    title={`${behavioral.total_posts} mensajes · ${behavioral.unique_active_days} días activos`}
                   >
                     <span className="font-semibold text-ink">
-                      {behavioral.engagement_score_pct.toFixed(1)}%
+                      {formatPercent(behavioral.engagement_score_pct)}
                     </span>
-                    {avgEngagement !== undefined && (
-                      <span className="text-muted">
-                        {' '}
-                        / {avgEngagement.toFixed(0)}%
-                      </span>
-                    )}
                   </td>
                   <td
                     className="py-4 px-3 font-mono-num whitespace-nowrap"
-                    title={
-                      avgCognitive !== undefined
-                        ? `Alumno: ${cognitive.cognitive_mastery_pct.toFixed(1)}% (${getIntentLabel(cognitive.primary_intent)}) · Promedio del grupo: ${avgCognitive.toFixed(0)}%`
-                        : getIntentLabel(cognitive.primary_intent)
-                    }
+                    title={getIntentLabel(cognitive.primary_intent)}
                   >
                     <span className="font-semibold text-ink">
-                      {cognitive.cognitive_mastery_pct.toFixed(1)}%
+                      {formatPercent(cognitive.cognitive_mastery_pct)}
                     </span>
-                    {avgCognitive !== undefined && (
-                      <span className="text-muted">
-                        {' '}
-                        / {avgCognitive.toFixed(0)}%
-                      </span>
-                    )}
                   </td>
                   <td className="py-4 px-4 text-right whitespace-nowrap">
                     <button

@@ -2,6 +2,10 @@ export function formatNumber(value: number): string {
   return value.toLocaleString('es-MX')
 }
 
+export function formatPercent(value: number, decimals = 1): string {
+  return `${value.toFixed(decimals)}%`
+}
+
 export function formatShortDate(isoStr: string): string {
   const date = new Date(isoStr)
   if (Number.isNaN(date.getTime())) return isoStr

@@ -4,7 +4,7 @@ import type {
   StatusBreakdown,
   StatusFilter,
 } from '../../types/student'
-import { formatNumber } from '../../utils/formatters'
+import { formatNumber, formatPercent } from '../../utils/formatters'
 
 interface StatusOverviewCardProps {
   totalStudents: number
@@ -76,17 +76,17 @@ export function StatusOverviewCard({
           <div
             className="h-full bg-risk transition-all duration-300"
             style={{ width: `${breakdown.risk_pct}%` }}
-            title={`Prioritario: ${breakdown.risk_pct}%`}
+            title={`Prioritario: ${formatPercent(breakdown.risk_pct)}`}
           />
           <div
             className="h-full bg-caution transition-all duration-300"
             style={{ width: `${breakdown.caution_pct}%` }}
-            title={`Atención: ${breakdown.caution_pct}%`}
+            title={`Atención: ${formatPercent(breakdown.caution_pct)}`}
           />
           <div
             className="h-full bg-safe transition-all duration-300"
             style={{ width: `${breakdown.safe_pct}%` }}
-            title={`Estable: ${breakdown.safe_pct}%`}
+            title={`Estable: ${formatPercent(breakdown.safe_pct)}`}
           />
         </div>
 
@@ -116,7 +116,7 @@ export function StatusOverviewCard({
                 <span
                   className={`font-mono-num font-semibold whitespace-nowrap shrink-0 ${row.textClass}`}
                 >
-                  {formatNumber(row.count)} ({row.pct}%)
+                  {formatNumber(row.count)} ({formatPercent(row.pct)})
                 </span>
               </button>
             )

@@ -1,4 +1,5 @@
 import type { RadarMetric } from '../../types/student'
+import { formatPercent } from '../../utils/formatters'
 import { getRadarDimensionLabel } from '../../utils/labels'
 
 interface SpiderChartProps {
@@ -104,7 +105,7 @@ export function SpiderChart({
                     fontWeight={600}
                     className="font-mono-num"
                   >
-                    {item.score.toFixed(0)}%
+                    {formatPercent(item.score)}
                   </tspan>
                 </>
               )}

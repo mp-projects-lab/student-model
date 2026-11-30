@@ -181,14 +181,13 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                       </div>
                       <div className="font-mono-num text-xs mt-0.5">
                         <span className="font-bold text-risk">100.0%</span>
-                        <span className="text-muted"> / 18%</span>
                       </div>
                     </div>
                     <p className="text-xs text-muted">
-                      Compara el{' '}
-                      <strong className="text-ink">malestar del alumno</strong>{' '}
-                      contra el{' '}
-                      <strong className="text-ink">promedio de su grupo</strong>
+                      Muestra el{' '}
+                      <strong className="text-ink">
+                        malestar promedio del alumno
+                      </strong>
                       . Un valor menor indica mayor tranquilidad.
                     </p>
                   </div>
@@ -201,14 +200,11 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                       </div>
                       <div className="font-mono-num text-xs mt-0.5">
                         <span className="font-semibold text-ink">39.4%</span>
-                        <span className="text-muted"> / 52%</span>
                       </div>
                     </div>
                     <p className="text-xs text-muted">
-                      Compara la{' '}
+                      Muestra el nivel de{' '}
                       <strong className="text-ink">actividad del alumno</strong>{' '}
-                      contra el{' '}
-                      <strong className="text-ink">promedio de su grupo</strong>{' '}
                       (cantidad de mensajes, extensión y constancia).
                     </p>
                   </div>
@@ -221,16 +217,13 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                       </div>
                       <div className="font-mono-num text-xs mt-0.5">
                         <span className="font-semibold text-ink">45.0%</span>
-                        <span className="text-muted"> / 61%</span>
                       </div>
                     </div>
                     <p className="text-xs text-muted">
-                      Compara la{' '}
+                      Muestra la{' '}
                       <strong className="text-ink">
                         profundidad de sus aportes
                       </strong>{' '}
-                      contra el{' '}
-                      <strong className="text-ink">promedio de su grupo</strong>{' '}
                       (de avisos y preguntas hasta debate y explicación).
                     </p>
                   </div>
@@ -452,7 +445,7 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-muted">
                       <span className="px-1.5 py-0.5 rounded bg-ink text-surface font-mono-num text-[9px] font-semibold leading-none">
-                        39%
+                        39.4%
                       </span>
                       Seleccionado
                     </span>

@@ -1,6 +1,10 @@
 import { Info } from 'lucide-react'
 import type { TimelineEntry } from '../../types/student'
-import { formatDateTime, formatShortDate } from '../../utils/formatters'
+import {
+  formatDateTime,
+  formatPercent,
+  formatShortDate,
+} from '../../utils/formatters'
 import { getEmotionLabel, getIntentLabel } from '../../utils/labels'
 import {
   getIntentShortAction,
@@ -79,13 +83,13 @@ export function ForumPostCard({
           </span>
           <span
             className="px-2 py-0.5 rounded border border-line text-ink"
-            title={`${getIntentLabel(post.cognitive_intent)} (confianza del modelo: ${post.intent_score_pct}%)`}
+            title={`${getIntentLabel(post.cognitive_intent)} (confianza del modelo: ${formatPercent(post.intent_score_pct)})`}
           >
             {getIntentShortAction(post.cognitive_intent)}
           </span>
           <StatusBadge distressPct={post.distress_pct} />
           <span className={`font-mono-num font-bold ${postStatus.textClass}`}>
-            {post.distress_pct.toFixed(0)}%
+            {formatPercent(post.distress_pct)}
           </span>
         </div>
       </div>
@@ -105,7 +109,7 @@ export function ForumPostCard({
             Aunque el tono principal parece {emotionLabel.toLowerCase()}, el
             mensaje incluye señales de duda o preocupación (malestar estimado:{' '}
             <span className="font-mono-num font-medium text-ink">
-              {post.distress_pct.toFixed(0)}%
+              {formatPercent(post.distress_pct)}
             </span>
             ).
           </span>

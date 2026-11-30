@@ -1,6 +1,6 @@
 import { MousePointerClick } from 'lucide-react'
 import type { IntentStat } from '../../types/student'
-import { formatNumber } from '../../utils/formatters'
+import { formatNumber, formatPercent } from '../../utils/formatters'
 import { getIntentLabel } from '../../utils/labels'
 
 interface IntentsCardProps {
@@ -47,7 +47,7 @@ export function IntentsCard({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-ink font-medium truncate">{label}</span>
                   <span className="font-mono-num text-[11px] text-muted shrink-0">
-                    {formatNumber(item.count)} ({item.pct}%)
+                    {formatNumber(item.count)} ({formatPercent(item.pct)})
                   </span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-line overflow-hidden">

@@ -1,4 +1,5 @@
 import type { TimelineEntry } from '../../types/student'
+import { formatPercent } from '../../utils/formatters'
 import { getStatusInfo } from '../../utils/status'
 
 interface TimelineChartProps {
@@ -204,7 +205,7 @@ export function TimelineChart({
               onClick={() => onSelectIndex(index)}
               className="cursor-pointer"
             >
-              <title>{`Mensaje #${index + 1} · Malestar: ${entry.distress_pct}%`}</title>
+              <title>{`Mensaje #${index + 1} · Malestar: ${formatPercent(entry.distress_pct)}`}</title>
             </circle>
 
             {showLabel && (
@@ -226,8 +227,8 @@ export function TimelineChart({
 
       {/* Etiqueta flotante limpia del valor seleccionado */}
       {selectedPt && (() => {
-        const pillText = `${selectedPt.entry.distress_pct.toFixed(0)}%`
-        const pillW = 36
+        const pillText = formatPercent(selectedPt.entry.distress_pct)
+        const pillW = Math.max(40, pillText.length * 6.5 + 10)
         const pillH = 18
         const showBelow = selectedPt.entry.distress_pct >= 84
         const pillY = showBelow ? selectedPt.y + 13 : selectedPt.y - pillH - 12

@@ -1,5 +1,5 @@
 import type { EmotionStat } from '../../types/student'
-import { formatNumber } from '../../utils/formatters'
+import { formatNumber, formatPercent } from '../../utils/formatters'
 import { getEmotionLabel } from '../../utils/labels'
 
 interface EmotionsCardProps {
@@ -31,7 +31,7 @@ export function EmotionsCard({ emotions }: EmotionsCardProps) {
               <div
                 key={item.emotion}
                 className="grid grid-cols-12 items-center gap-2"
-                title={`${label}: ${formatNumber(item.count)} estudiantes (${item.pct}%)`}
+                title={`${label}: ${formatNumber(item.count)} estudiantes (${formatPercent(item.pct)})`}
               >
                 <span className="col-span-4 truncate text-ink font-medium">
                   {label}
@@ -43,7 +43,7 @@ export function EmotionsCard({ emotions }: EmotionsCardProps) {
                   />
                 </div>
                 <span className="col-span-3 text-right font-mono-num text-[11px] text-muted">
-                  {item.pct}%
+                  {formatPercent(item.pct)}
                 </span>
               </div>
             )
