@@ -36,7 +36,6 @@ import {
   getIntentTeacherDescription,
   getParticipationLevelLabel,
   getTrendSummary,
-  getWellbeingLabel,
 } from '../../utils/pedagogical'
 import { getStatusInfo } from '../../utils/status'
 import { SpiderChart } from '../charts/SpiderChart'
@@ -149,9 +148,9 @@ export function StudentDetailModal({
   const highlightedPost = getHighlightedPost(timeline)
   const trendSummary = getTrendSummary(timeline)
 
-  const avgStability = getCourseAvgByDimension(
+  const avgDistress = getCourseAvgByDimension(
     courseAvgRadar,
-    'Affective Stability',
+    'Distress Risk',
   )
   const avgEngagement = getCourseAvgByDimension(
     courseAvgRadar,
@@ -305,27 +304,29 @@ export function StudentDetailModal({
               <div className="space-y-5">
                 {/* 1. Tres indicadores clave alineados */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  {/* Card 1: Estado emocional */}
+                  {/* Card 1: Nivel de malestar (unificado con la tabla) */}
                   <div className="p-4 rounded-xl border border-line bg-surface flex flex-col justify-between gap-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-ink">
-                        Estado emocional
+                        Nivel de malestar
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${statusInfo.badgeClass}`}
                       >
-                        {getWellbeingLabel(affective.affective_stability_pct)}
+                        {statusInfo.label}
                       </span>
                     </div>
 
                     <div className="space-y-2">
                       <div className="flex items-baseline justify-between gap-2 font-mono-num">
-                        <span className="text-2xl font-bold text-ink leading-none">
-                          {affective.affective_stability_pct.toFixed(0)}%
+                        <span
+                          className={`text-2xl font-bold leading-none ${statusInfo.textClass}`}
+                        >
+                          {affective.avg_distress_pct.toFixed(0)}%
                         </span>
-                        {avgStability !== undefined && (
+                        {avgDistress !== undefined && (
                           <span className="text-[11px] text-muted">
-                            Grupo: {avgStability.toFixed(0)}%
+                            Grupo: {avgDistress.toFixed(0)}%
                           </span>
                         )}
                       </div>
@@ -334,16 +335,16 @@ export function StudentDetailModal({
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${statusInfo.dotClass}`}
                           style={{
-                            width: `${Math.min(100, Math.max(0, affective.affective_stability_pct))}%`,
+                            width: `${Math.min(100, Math.max(0, affective.avg_distress_pct))}%`,
                           }}
                         />
-                        {avgStability !== undefined && (
+                        {avgDistress !== undefined && (
                           <div
                             className="absolute top-1/2 -translate-y-1/2 w-0.5 h-3.5 bg-ink/50 rounded-full"
                             style={{
-                              left: `${Math.min(100, Math.max(0, avgStability))}%`,
+                              left: `${Math.min(100, Math.max(0, avgDistress))}%`,
                             }}
-                            title={`Promedio del grupo: ${avgStability.toFixed(0)}%`}
+                            title={`Promedio del grupo: ${avgDistress.toFixed(0)}%`}
                           />
                         )}
                       </div>

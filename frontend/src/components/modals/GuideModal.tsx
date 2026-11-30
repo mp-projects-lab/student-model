@@ -362,7 +362,7 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                         <strong className="text-ink">
                           3 tarjetas principales:
                         </strong>{' '}
-                        muestran su estado emocional, participación y calidad de
+                        muestran su nivel de malestar, participación y calidad de
                         aportes; la{' '}
                         <strong className="text-ink">marca vertical</strong> en
                         cada barra indica el promedio del grupo.
