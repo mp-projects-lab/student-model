@@ -1,5 +1,5 @@
 import type { TimelineEntry } from '../../types/student'
-import { formatPercent } from '../../utils/formatters'
+import { formatPercent, formatShortDate } from '../../utils/formatters'
 import { getStatusInfo } from '../../utils/status'
 
 interface TimelineChartProps {
@@ -205,7 +205,7 @@ export function TimelineChart({
               onClick={() => onSelectIndex(index)}
               className="cursor-pointer"
             >
-              <title>{`Mensaje #${index + 1} · Malestar: ${formatPercent(entry.distress_pct)}`}</title>
+              <title>{`Mensaje #${index + 1} (${formatShortDate(entry.created_at)}) · Malestar: ${formatPercent(entry.distress_pct)}`}</title>
             </circle>
 
             {showLabel && (

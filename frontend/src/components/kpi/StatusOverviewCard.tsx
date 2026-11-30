@@ -39,7 +39,7 @@ export function StatusOverviewCard({
     },
     {
       key: 'caution',
-      label: 'Atención (15–29%)',
+      label: 'Atención (15–29.9%)',
       count: breakdown.caution,
       pct: breakdown.caution_pct,
       textClass: 'text-caution',

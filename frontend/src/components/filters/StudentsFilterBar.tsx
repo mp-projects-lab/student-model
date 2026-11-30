@@ -102,7 +102,7 @@ export function StudentsFilterBar({
           onChange={(event) => onMinPostsChange(Number(event.target.value))}
           className="px-3 py-1.5 rounded-md border border-line bg-surface text-xs text-ink font-medium focus:outline-none focus:border-ink cursor-pointer min-w-[175px]"
         >
-          <option value={1}>Todos los mensajes</option>
+          <option value={1}>1+ mensajes (todos)</option>
           <option value={2}>2+ mensajes</option>
           <option value={5}>5+ mensajes</option>
           <option value={10}>10+ mensajes</option>

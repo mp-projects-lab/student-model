@@ -7,8 +7,6 @@ interface EmotionsCardProps {
 }
 
 export function EmotionsCard({ emotions }: EmotionsCardProps) {
-  const maxPct = Math.max(...emotions.map((item) => item.pct), 1)
-
   return (
     <div className="border border-line rounded-xl bg-surface p-4 flex flex-col justify-between gap-3 min-h-[255px]">
       {/* Encabezado */}
@@ -26,7 +24,7 @@ export function EmotionsCard({ emotions }: EmotionsCardProps) {
         ) : (
           emotions.map((item) => {
             const label = getEmotionLabel(item.emotion)
-            const barWidth = Math.round((item.pct / maxPct) * 100)
+            const barWidth = Math.min(100, Math.max(0, item.pct))
             return (
               <div
                 key={item.emotion}
