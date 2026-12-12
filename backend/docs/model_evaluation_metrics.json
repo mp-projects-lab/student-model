@@ -1,0 +1,122 @@
+{
+  "generated_at": "2026-12-05 20:36:25",
+  "metadata": {
+    "raw_posts": 29604,
+    "evaluated_posts": 28682,
+    "unique_students": 10924,
+    "exact_1to1_alignment": true
+  },
+  "affective": {
+    "polarity_classification": {
+      "n": 4964,
+      "tp": 3916,
+      "tn": 692,
+      "fp": 313,
+      "fn": 43,
+      "accuracy_pct": 92.83,
+      "precision_pct": 92.6,
+      "recall_pct": 98.91,
+      "specificity_pct": 68.86,
+      "false_alarm_rate_pct": 31.14,
+      "f1": 0.9565,
+      "kappa": 0.7532
+    },
+    "alert_threshold_30pct": {
+      "n": 6164,
+      "tp": 1071,
+      "tn": 4389,
+      "fp": 144,
+      "fn": 560,
+      "accuracy_pct": 88.58,
+      "precision_pct": 88.15,
+      "recall_pct": 65.67,
+      "specificity_pct": 96.82,
+      "false_alarm_rate_pct": 3.18,
+      "f1": 0.7526,
+      "kappa": 0.6804
+    },
+    "student_risk_tiers": [
+      {
+        "tier": "Estable (<15%)",
+        "n_students": 6477,
+        "mean_sentiment": 4.45,
+        "mean_confusion": 3.77,
+        "pct_low_sentiment": 5.2,
+        "pct_high_confusion": 6.3
+      },
+      {
+        "tier": "Atencion (15-29.9%)",
+        "n_students": 1888,
+        "mean_sentiment": 4.04,
+        "mean_confusion": 4.02,
+        "pct_low_sentiment": 13.0,
+        "pct_high_confusion": 19.8
+      },
+      {
+        "tier": "Prioritario (>=30%)",
+        "n_students": 2559,
+        "mean_sentiment": 3.79,
+        "mean_confusion": 4.19,
+        "pct_low_sentiment": 31.6,
+        "pct_high_confusion": 30.2
+      }
+    ]
+  },
+  "cognitive": {
+    "triggering_vs_question": {
+      "n": 28682,
+      "tp": 5389,
+      "tn": 11313,
+      "fp": 11511,
+      "fn": 469,
+      "accuracy_pct": 58.23,
+      "precision_pct": 31.89,
+      "recall_pct": 91.99,
+      "specificity_pct": 49.57,
+      "false_alarm_rate_pct": 50.43,
+      "f1": 0.4736,
+      "kappa": 0.2444
+    },
+    "exploration_vs_opinion": {
+      "n": 28682,
+      "tp": 1922,
+      "tn": 12031,
+      "fp": 367,
+      "fn": 14362,
+      "accuracy_pct": 48.65,
+      "precision_pct": 83.97,
+      "recall_pct": 11.8,
+      "specificity_pct": 97.04,
+      "false_alarm_rate_pct": 2.96,
+      "f1": 0.207,
+      "kappa": 0.0779
+    },
+    "triggering_calibration": [
+      {
+        "confidence_bin": "<=40%",
+        "n_posts": 3293,
+        "real_question_pct": 7.2
+      },
+      {
+        "confidence_bin": "40-55%",
+        "n_posts": 6506,
+        "real_question_pct": 18.6
+      },
+      {
+        "confidence_bin": "55-70%",
+        "n_posts": 3811,
+        "real_question_pct": 43.4
+      },
+      {
+        "confidence_bin": "70-85%",
+        "n_posts": 2537,
+        "real_question_pct": 66.9
+      },
+      {
+        "confidence_bin": ">85%",
+        "n_posts": 753,
+        "real_question_pct": 79.0
+      }
+    ]
+  }
+}
