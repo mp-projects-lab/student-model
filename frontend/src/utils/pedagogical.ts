@@ -210,29 +210,12 @@ export function getHighlightedPost(
     }
   }
 
-  let highestIndex = 0
-  for (let i = 1; i < timeline.length; i += 1) {
-    if (timeline[i].distress_pct >= timeline[highestIndex].distress_pct) {
-      highestIndex = i
-    }
-  }
-
-  const highestPost = timeline[highestIndex]
-  if (highestPost.distress_pct >= 15) {
-    return {
-      post: highestPost,
-      index: highestIndex,
-      isOnlyPost: false,
-      reasonLabel: `Mensaje con mayor señal de malestar (#${highestIndex + 1})`,
-    }
-  }
-
   const latestIndex = timeline.length - 1
   return {
     post: timeline[latestIndex],
     index: latestIndex,
     isOnlyPost: false,
-    reasonLabel: `Publicación más reciente (#${latestIndex + 1})`,
+    reasonLabel: `Último mensaje (#${latestIndex + 1})`,
   }
 }
 

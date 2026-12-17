@@ -60,6 +60,35 @@ function getCourseAvgByDimension(
   return radar.find((metric) => metric.dimension === dimension)?.score
 }
 
+function getGroupDeltaInfo(
+  studentScore: number,
+  groupScore: number | undefined,
+  lowerIsBetter: boolean,
+) {
+  if (groupScore === undefined) return null
+  const delta = Number((studentScore - groupScore).toFixed(1))
+  const isNeutral = Math.abs(delta) < 0.05
+  const isFavorable = lowerIsBetter ? delta < 0 : delta > 0
+
+  const textClass = isNeutral
+    ? 'text-muted'
+    : isFavorable
+      ? 'text-safe'
+      : lowerIsBetter
+        ? 'text-risk'
+        : 'text-caution'
+
+  const label = isNeutral
+    ? '0.0 pts'
+    : `${delta > 0 ? '+' : ''}${delta.toFixed(1)} pts`
+
+  const tooltip = isNeutral
+    ? 'Igual al promedio del grupo'
+    : `${Math.abs(delta).toFixed(1)} puntos porcentuales por ${delta > 0 ? 'encima' : 'debajo'} del promedio del grupo`
+
+  return { delta, isNeutral, isFavorable, textClass, label, tooltip }
+}
+
 export function StudentDetailModal({
   studentId,
   previewStudent,
@@ -164,6 +193,15 @@ export function StudentDetailModal({
     courseAvgRadar,
     'Cognitive Depth',
   )
+  const distressDelta = affective
+    ? getGroupDeltaInfo(affective.avg_distress_pct, avgDistress, true)
+    : null
+  const engagementDelta = behavioral
+    ? getGroupDeltaInfo(behavioral.engagement_score_pct, avgEngagement, false)
+    : null
+  const cognitiveDelta = cognitive
+    ? getGroupDeltaInfo(cognitive.cognitive_mastery_pct, avgCognitive, false)
+    : null
 
   return (
     <div
@@ -354,10 +392,20 @@ export function StudentDetailModal({
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-muted truncate">
-                      Emoción habitual:{' '}
-                      <strong className="text-ink">{emotionLabel}</strong>
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-muted truncate min-w-0">
+                        Emoción habitual:{' '}
+                        <strong className="text-ink">{emotionLabel}</strong>
+                      </p>
+                      {distressDelta && (
+                        <span
+                          className={`text-[11px] font-mono-num font-medium shrink-0 ${distressDelta.textClass}`}
+                          title={distressDelta.tooltip}
+                        >
+                          {distressDelta.label}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Card 2: Participación */}
@@ -404,24 +452,34 @@ export function StudentDetailModal({
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-muted truncate">
-                      {behavioral.total_posts === 1 ? (
-                        '1 mensaje registrado'
-                      ) : (
-                        <>
-                          <span className="font-mono-num font-medium text-ink">
-                            {formatNumber(behavioral.total_posts)}
-                          </span>{' '}
-                          mensajes ·{' '}
-                          <span className="font-mono-num font-medium text-ink">
-                            {behavioral.unique_active_days}
-                          </span>{' '}
-                          {behavioral.unique_active_days === 1
-                            ? 'día activo'
-                            : 'días activos'}
-                        </>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-muted truncate min-w-0">
+                        {behavioral.total_posts === 1 ? (
+                          '1 mensaje registrado'
+                        ) : (
+                          <>
+                            <span className="font-mono-num font-medium text-ink">
+                              {formatNumber(behavioral.total_posts)}
+                            </span>{' '}
+                            mensajes ·{' '}
+                            <span className="font-mono-num font-medium text-ink">
+                              {behavioral.unique_active_days}
+                            </span>{' '}
+                            {behavioral.unique_active_days === 1
+                              ? 'día activo'
+                              : 'días activos'}
+                          </>
+                        )}
+                      </p>
+                      {engagementDelta && (
+                        <span
+                          className={`text-[11px] font-mono-num font-medium shrink-0 ${engagementDelta.textClass}`}
+                          title={engagementDelta.tooltip}
+                        >
+                          {engagementDelta.label}
+                        </span>
                       )}
-                    </p>
+                    </div>
                   </div>
 
                   {/* Card 3: Calidad de aportes */}
@@ -468,14 +526,24 @@ export function StudentDetailModal({
                       </div>
                     </div>
 
-                    <p
-                      className="text-[11px] text-muted truncate"
-                      title={getIntentTeacherDescription(
-                        cognitive.primary_intent,
+                    <div className="flex items-center justify-between gap-2">
+                      <p
+                        className="text-[11px] text-muted truncate min-w-0"
+                        title={getIntentTeacherDescription(
+                          cognitive.primary_intent,
+                        )}
+                      >
+                        {getIntentTeacherDescription(cognitive.primary_intent)}
+                      </p>
+                      {cognitiveDelta && (
+                        <span
+                          className={`text-[11px] font-mono-num font-medium shrink-0 ${cognitiveDelta.textClass}`}
+                          title={cognitiveDelta.tooltip}
+                        >
+                          {cognitiveDelta.label}
+                        </span>
                       )}
-                    >
-                      {getIntentTeacherDescription(cognitive.primary_intent)}
-                    </p>
+                    </div>
                   </div>
                 </div>
 
@@ -486,7 +554,7 @@ export function StudentDetailModal({
                       <h3 className="text-xs font-bold text-ink">
                         {highlightedPost
                           ? highlightedPost.reasonLabel
-                          : 'Publicación destacada del estudiante'}
+                          : 'Último mensaje del estudiante'}
                       </h3>
                       <p className="text-[11px] text-muted">
                         Contexto real de lo que escribió el estudiante en el
@@ -538,214 +606,87 @@ export function StudentDetailModal({
                   ) : null}
                 </div>
 
-                {/* 4. Comparativa con el grupo y datos adicionales (siempre visible) */}
-                <div className="border border-line rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 text-xs font-semibold text-ink">
-                    Comparativa con su grupo y datos de actividad
-                  </div>
+                {/* 4. Datos de actividad */}
+                <div className="p-4 rounded-xl border border-line bg-surface">
+                  <h3 className="text-xs font-bold text-ink pb-3 border-b border-line">
+                    Datos de actividad
+                  </h3>
 
-                  <div className="p-4 border-t border-line grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-                      {/* Izquierda: Brecha frente al promedio del grupo */}
-                      <div className="md:col-span-5 border border-line rounded-xl p-4 flex flex-col justify-between gap-4">
-                        <div>
-                          <div className="text-xs font-bold text-ink">
-                            Diferencia frente al grupo
-                          </div>
-                          <p className="text-[11px] text-muted mt-0.5">
-                            Puntos porcentuales por encima o debajo del promedio
-                            del curso
-                          </p>
-                        </div>
-
-                        <div className="space-y-4 my-auto">
-                          {[
-                            {
-                              key: 'distress',
-                              label: 'Malestar',
-                              studentScore: affective.avg_distress_pct,
-                              groupScore: avgDistress,
-                              lowerIsBetter: true,
-                            },
-                            {
-                              key: 'engagement',
-                              label: 'Participación',
-                              studentScore: behavioral.engagement_score_pct,
-                              groupScore: avgEngagement,
-                              lowerIsBetter: false,
-                            },
-                            {
-                              key: 'cognitive',
-                              label: 'Enfoque',
-                              studentScore: cognitive.cognitive_mastery_pct,
-                              groupScore: avgCognitive,
-                              lowerIsBetter: false,
-                            },
-                          ].map((item) => {
-                            const hasGroup = item.groupScore !== undefined
-                            const rawDelta = hasGroup
-                              ? item.studentScore - item.groupScore!
-                              : 0
-                            const delta = Number(rawDelta.toFixed(1))
-                            const isNeutral = Math.abs(delta) < 0.05
-                            const isFavorable = item.lowerIsBetter
-                              ? delta < 0
-                              : delta > 0
-                            const halfWidth = Math.min(50, Math.abs(delta) / 2)
-
-                            const deltaTextClass = isNeutral
-                              ? 'text-muted'
-                              : isFavorable
-                                ? 'text-safe'
-                                : item.lowerIsBetter
-                                  ? 'text-risk'
-                                  : 'text-caution'
-
-                            const barColorClass = isNeutral
-                              ? 'bg-muted'
-                              : isFavorable
-                                ? 'bg-safe'
-                                : item.lowerIsBetter
-                                  ? 'bg-risk'
-                                  : 'bg-caution'
-
-                            const deltaLabel = !hasGroup
-                              ? 'Sin ref.'
-                              : isNeutral
-                                ? 'Igual al grupo'
-                                : `${delta > 0 ? '+' : ''}${delta.toFixed(1)} pts`
-
-                            return (
-                              <div key={item.key} className="space-y-1.5">
-                                <div className="flex items-baseline justify-between gap-2 text-xs">
-                                  <span className="font-semibold text-ink">
-                                    {item.label}
-                                  </span>
-                                  <span
-                                    className={`font-mono-num text-[11px] font-semibold ${deltaTextClass}`}
-                                  >
-                                    {deltaLabel}
-                                  </span>
-                                </div>
-
-                                <div
-                                  className="relative w-full h-2 rounded-full bg-line overflow-hidden"
-                                  title={
-                                    hasGroup
-                                      ? `${item.label}: alumno ${formatPercent(item.studentScore)} vs. grupo ${formatPercent(item.groupScore!)} (${deltaLabel})`
-                                      : `${item.label}: ${formatPercent(item.studentScore)}`
-                                  }
-                                >
-                                  <div className="absolute left-1/2 top-0 bottom-0 w-px bg-ink/35 z-10" />
-                                  {hasGroup && !isNeutral && (
-                                    <div
-                                      className={`absolute top-0 bottom-0 rounded-full transition-all duration-300 ${barColorClass}`}
-                                      style={
-                                        delta > 0
-                                          ? {
-                                              left: '50%',
-                                              width: `${halfWidth}%`,
-                                            }
-                                          : {
-                                              right: '50%',
-                                              width: `${halfWidth}%`,
-                                            }
-                                      }
-                                    />
-                                  )}
-                                </div>
-
-                                <div className="flex items-center justify-between text-[10px] text-muted font-mono-num">
-                                  <span>
-                                    Alumno: {formatPercent(item.studentScore)}
-                                  </span>
-                                  {hasGroup && (
-                                    <span>
-                                      Grupo: {formatPercent(item.groupScore!)}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            )
-                          })}
-                        </div>
-
-                        <div className="pt-2.5 border-t border-line flex items-center justify-between gap-2 text-[10px] text-muted">
-                          <span>← Menor al promedio</span>
-                          <span className="text-right">
-                            Mayor al promedio →
-                          </span>
-                        </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 pt-4">
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-ink">
+                        Pico más alto de malestar
                       </div>
-
-                      {/* Derecha: Resumen limpio sin tecnicismos */}
-                      <div className="md:col-span-7 border border-line rounded-xl divide-y divide-line flex flex-col justify-between text-xs overflow-hidden">
-                        <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                          <div>
-                            <div className="font-semibold text-ink">
-                              Pico más alto de malestar
-                            </div>
-                            <div className="text-[11px] text-muted mt-0.5">
-                              Nivel máximo detectado en un mensaje
-                            </div>
-                          </div>
-                          <span
-                            className={`font-mono-num text-sm font-bold shrink-0 ${getStatusInfo(affective.max_distress_pct).textClass}`}
-                          >
-                            {formatPercent(affective.max_distress_pct)}
-                          </span>
-                        </div>
-
-                        <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                          <div>
-                            <div className="font-semibold text-ink">
-                              Tipo de aporte principal
-                            </div>
-                            <div className="text-[11px] text-muted mt-0.5">
-                              Lo que más hace al escribir en el foro
-                            </div>
-                          </div>
-                          <span className="font-semibold text-ink text-right shrink-0">
-                            {getIntentLabel(cognitive.primary_intent)}
-                          </span>
-                        </div>
-
-                        <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                          <div>
-                            <div className="font-semibold text-ink">
-                              Constancia en el foro
-                            </div>
-                            <div className="text-[11px] text-muted mt-0.5">
-                              {behavioral.active_span_days > 0
-                                ? `En un periodo de ${behavioral.active_span_days} días`
-                                : 'Participación en un mismo día'}
-                            </div>
-                          </div>
-                          <span className="font-mono-num font-semibold text-ink shrink-0">
-                            {behavioral.unique_active_days}{' '}
-                            {behavioral.unique_active_days === 1
-                              ? 'día activo'
-                              : 'días activos'}
-                          </span>
-                        </div>
-
-                        <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                          <div>
-                            <div className="font-semibold text-ink">
-                              Extensión de sus mensajes
-                            </div>
-                            <div className="text-[11px] text-muted mt-0.5">
-                              Promedio de{' '}
-                              <span className="font-mono-num font-medium text-ink">
-                                {Math.round(behavioral.avg_word_count)}
-                              </span>{' '}
-                              palabras por mensaje
-                            </div>
-                          </div>
-                          <span className="font-mono-num font-semibold text-ink shrink-0">
-                            {formatNumber(behavioral.total_words)} palabras
-                          </span>
-                        </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`font-mono-num text-lg font-bold leading-none ${getStatusInfo(affective.max_distress_pct).textClass}`}
+                        >
+                          {formatPercent(affective.max_distress_pct)}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold leading-none ${getStatusInfo(affective.max_distress_pct).badgeClass}`}
+                        >
+                          {getStatusInfo(affective.max_distress_pct).label}
+                        </span>
                       </div>
+                      <div className="text-[11px] text-muted">
+                        Nivel máximo detectado en un mensaje
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-ink">
+                        Tipo de aporte principal
+                      </div>
+                      <div className="text-base font-bold text-ink leading-tight">
+                        {getIntentLabel(cognitive.primary_intent)}
+                      </div>
+                      <div className="text-[11px] text-muted">
+                        Lo que más hace al escribir en el foro
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-ink">
+                        Constancia en el foro
+                      </div>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="font-mono-num text-lg font-bold text-ink leading-none">
+                          {behavioral.unique_active_days}
+                        </span>
+                        <span className="text-xs font-medium text-muted">
+                          {behavioral.unique_active_days === 1
+                            ? 'día activo'
+                            : 'días activos'}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-muted">
+                        {behavioral.active_span_days > 0
+                          ? `En un periodo de ${behavioral.active_span_days} días`
+                          : 'Participación en un mismo día'}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-ink">
+                        Extensión de sus mensajes
+                      </div>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="font-mono-num text-lg font-bold text-ink leading-none">
+                          {formatNumber(behavioral.total_words)}
+                        </span>
+                        <span className="text-xs font-medium text-muted">
+                          palabras
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-muted">
+                        Promedio de{' '}
+                        <span className="font-mono-num font-medium text-ink">
+                          {Math.round(behavioral.avg_word_count)}
+                        </span>{' '}
+                        palabras por mensaje
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

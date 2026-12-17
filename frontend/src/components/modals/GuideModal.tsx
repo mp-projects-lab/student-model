@@ -362,23 +362,21 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                         muestran su nivel de malestar, participación y calidad de
                         aportes; la{' '}
                         <strong className="text-ink">marca vertical</strong> en
-                        cada barra indica el promedio del grupo.
+                        cada barra indica el promedio del grupo y los{' '}
+                        <span className="font-mono-num text-ink">pts</span>{' '}
+                        debajo muestran la diferencia porcentual (Alumno − Grupo).
                       </li>
                       <li>
-                        <strong className="text-ink">Mensaje destacado:</strong>{' '}
-                        presenta su publicación más relevante para leerla de
+                        <strong className="text-ink">Último mensaje:</strong>{' '}
+                        presenta su publicación más reciente para leerla de
                         inmediato.
                       </li>
                       <li>
                         <strong className="text-ink">
-                          Diferencia frente al grupo:
+                          Datos de actividad:
                         </strong>{' '}
-                        la línea central marca el promedio del curso (
-                        <span className="font-mono-num text-ink">0</span>);
-                        hacia la izquierda el alumno está por debajo y hacia la
-                        derecha por encima, medido en{' '}
-                        <span className="font-mono-num text-ink">pts</span>{' '}
-                        (puntos porcentuales de diferencia: Alumno − Grupo).
+                        resume su pico máximo de malestar, el tipo de aporte
+                        principal, su constancia y la extensión de sus mensajes.
                       </li>
                     </ul>
                   </div>
