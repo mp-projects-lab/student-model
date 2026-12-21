@@ -66,9 +66,10 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-line text-xs font-medium text-ink hover:border-ink transition cursor-pointer shrink-0"
+            aria-label="Cerrar guía"
+            className="inline-flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:border-ink transition cursor-pointer shrink-0"
           >
-            <span>Cerrar</span>
+            <span className="hidden sm:inline">Cerrar</span>
             <X size={14} strokeWidth={2} />
           </button>
         </div>
@@ -362,9 +363,7 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                         muestran su nivel de malestar, participación y calidad de
                         aportes; la{' '}
                         <strong className="text-ink">marca vertical</strong> en
-                        cada barra indica el promedio del grupo y los{' '}
-                        <span className="font-mono-num text-ink">pts</span>{' '}
-                        debajo muestran la diferencia porcentual (Alumno − Grupo).
+                        cada barra indica el promedio del grupo.
                       </li>
                       <li>
                         <strong className="text-ink">Último mensaje:</strong>{' '}
@@ -373,10 +372,14 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                       </li>
                       <li>
                         <strong className="text-ink">
-                          Datos de actividad:
+                          Comparativa y actividad:
                         </strong>{' '}
-                        resume su pico máximo de malestar, el tipo de aporte
-                        principal, su constancia y la extensión de sus mensajes.
+                        la línea central marca el promedio del curso (
+                        <span className="font-mono-num text-ink">0</span>);
+                        hacia la izquierda está por debajo y hacia la derecha
+                        por encima en{' '}
+                        <span className="font-mono-num text-ink">pts</span>{' '}
+                        (Alumno − Grupo), junto con sus datos de actividad.
                       </li>
                     </ul>
                   </div>
