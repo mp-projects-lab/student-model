@@ -1,3 +1,4 @@
+import { MousePointerClick } from 'lucide-react'
 import { useState } from 'react'
 import { useCourseAnalytics } from '../../hooks/useCourseAnalytics'
 import { useDebounce } from '../../hooks/useDebounce'
@@ -106,23 +107,37 @@ function Main() {
   const previewStudent = activeIndex >= 0 ? students[activeIndex] : null
 
   return (
-    <main className="max-w-[1180px] mx-auto px-6 py-7 space-y-6">
+    <main className="max-w-[1180px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
       {/* Sección 1: Datos generales del curso + Píldoras + 4 Tarjetas */}
       <section className="space-y-4">
         <div>
           <h2 className="text-xl font-bold text-ink leading-snug">
             Datos generales del curso
           </h2>
-          <p className="text-xs text-muted mt-0.5">
-            Haz clic en cualquier tarjeta o fila para filtrar o ver el
-            expediente del alumno
+          <p className="text-xs sm:text-sm text-muted mt-1">
+            Identificación temprana de malestar emocional, participación y
+            aprendizaje por curso.
           </p>
         </div>
 
-        <CoursePills
-          selectedCourse={course}
-          onSelectCourse={handleSelectCourse}
-        />
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+          <CoursePills
+            selectedCourse={course}
+            onSelectCourse={handleSelectCourse}
+          />
+
+          <p className="inline-flex items-center gap-1.5 text-xs text-muted">
+            <MousePointerClick
+              size={14}
+              strokeWidth={2}
+              className="text-ink/70 shrink-0"
+            />
+            <span>
+              Haz clic en cualquier tarjeta o fila para filtrar o ver el
+              expediente del alumno
+            </span>
+          </p>
+        </div>
 
         <CourseOverviewGrid
           analytics={analytics}
@@ -137,7 +152,7 @@ function Main() {
       </section>
 
       {/* Sección 2: Tabla principal de estudiantes */}
-      <section className="border border-line rounded-2xl bg-surface overflow-hidden">
+      <section className="border border-line rounded-2xl bg-surface">
         <StudentsFilterBar
           search={search}
           status={status}

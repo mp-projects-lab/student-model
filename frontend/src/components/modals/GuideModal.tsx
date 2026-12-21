@@ -66,9 +66,10 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-line text-xs font-medium text-ink hover:border-ink transition cursor-pointer shrink-0"
+            aria-label="Cerrar guía"
+            className="inline-flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:border-ink transition cursor-pointer shrink-0"
           >
-            <span>Cerrar</span>
+            <span className="hidden sm:inline">Cerrar</span>
             <X size={14} strokeWidth={2} />
           </button>
         </div>
@@ -365,20 +366,20 @@ export function GuideModal({ isOpen, onClose }: GuideModalProps) {
                         cada barra indica el promedio del grupo.
                       </li>
                       <li>
-                        <strong className="text-ink">Mensaje destacado:</strong>{' '}
-                        presenta su publicación más relevante para leerla de
+                        <strong className="text-ink">Último mensaje:</strong>{' '}
+                        presenta su publicación más reciente para leerla de
                         inmediato.
                       </li>
                       <li>
                         <strong className="text-ink">
-                          Diferencia frente al grupo:
+                          Comparativa y actividad:
                         </strong>{' '}
                         la línea central marca el promedio del curso (
                         <span className="font-mono-num text-ink">0</span>);
-                        hacia la izquierda el alumno está por debajo y hacia la
-                        derecha por encima, medido en{' '}
+                        hacia la izquierda está por debajo y hacia la derecha
+                        por encima en{' '}
                         <span className="font-mono-num text-ink">pts</span>{' '}
-                        (puntos porcentuales de diferencia: Alumno − Grupo).
+                        (Alumno − Grupo), junto con sus datos de actividad.
                       </li>
                     </ul>
                   </div>

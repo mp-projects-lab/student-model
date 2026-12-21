@@ -1,31 +1,51 @@
 import { CircleHelp } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 interface HeaderProps {
   onOpenGuide: () => void
 }
 
 function Header({ onOpenGuide }: HeaderProps) {
+  const [isScrolled, setIsScrolled] = useState(
+    () => typeof window !== 'undefined' && window.scrollY > 4,
+  )
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 4)
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-surface">
-      <div className="max-w-[1180px] mx-auto px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-bold tracking-tight text-ink leading-tight">
-            Panel de seguimiento estudiantil
+    <header
+      className={`sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur-md transition-shadow duration-200 ${
+        isScrolled ? 'shadow-[0_1px_10px_rgba(17,17,17,0.06)]' : ''
+      }`}
+    >
+      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <img
+            src="/favicon.svg"
+            alt=""
+            aria-hidden="true"
+            className="w-7 h-7 sm:w-8 sm:h-8 shrink-0"
+          />
+          <h1 className="text-base sm:text-lg font-bold tracking-tight text-ink leading-tight truncate">
+            Seguimiento estudiantil
           </h1>
-          <p className="text-sm text-muted mt-1">
-            Identificación temprana de malestar emocional, participación y
-            aprendizaje por curso.
-          </p>
         </div>
 
         <button
           id="open-guide-btn"
           type="button"
           onClick={onOpenGuide}
-          className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-line bg-surface text-xs font-medium text-muted hover:text-ink hover:border-ink transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg border border-line bg-surface text-xs font-medium text-muted hover:text-ink hover:border-ink transition cursor-pointer whitespace-nowrap shrink-0"
         >
           <CircleHelp size={15} strokeWidth={2} className="shrink-0" />
-          <span>¿Cómo leer el panel?</span>
+          <span>Guía del panel</span>
         </button>
       </div>
     </header>

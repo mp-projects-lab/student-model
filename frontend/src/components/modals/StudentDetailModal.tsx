@@ -1,9 +1,13 @@
 import {
   AlertCircle,
   ArrowRight,
+  BookOpen,
+  Calendar,
+  Check,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Copy,
   Info,
   Loader2,
   MessageSquare,
@@ -37,10 +41,18 @@ import {
 } from '../../utils/pedagogical'
 import { getStatusInfo } from '../../utils/status'
 import { TimelineChart } from '../charts/TimelineChart'
+import { FilterSelect, type FilterSelectOption } from '../filters/FilterSelect'
 import { StatusBadge } from '../students/StatusBadge'
 import { ForumPostCard } from './ForumPostCard'
 
 type ModalTab = 'resumen' | 'mensajes'
+
+const POST_STATUS_OPTIONS: FilterSelectOption<StatusFilter>[] = [
+  { value: '', label: 'Todos los mensajes' },
+  { value: 'risk', label: 'Prioritario' },
+  { value: 'caution', label: 'Atención' },
+  { value: 'safe', label: 'Estable' },
+]
 
 interface StudentDetailModalProps {
   studentId: string
@@ -73,8 +85,36 @@ export function StudentDetailModal({
   const [activeTab, setActiveTab] = useState<ModalTab>('resumen')
   const [selectedPostIdx, setSelectedPostIdx] = useState(0)
   const [postStatusFilter, setPostStatusFilter] = useState<StatusFilter>('')
+  const [copiedStudentId, setCopiedStudentId] = useState<string | null>(null)
+  const copyTimeoutRef = useRef<number | null>(null)
   const postCardRefs = useRef<Record<number, HTMLDivElement | null>>({})
   const contentRef = useRef<HTMLDivElement | null>(null)
+
+  const copiedId = copiedStudentId === studentId
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  const handleCopyId = async () => {
+    try {
+      await navigator.clipboard.writeText(studentId)
+      setCopiedStudentId(studentId)
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current)
+      }
+      copyTimeoutRef.current = window.setTimeout(() => {
+        setCopiedStudentId(null)
+        copyTimeoutRef.current = null
+      }, 1800)
+    } catch {
+      // Ignorar si el navegador no permite acceso al portapapeles
+    }
+  }
 
   const { student: detailedStudent, isLoading, error, refetch } =
     useStudentDetail(studentId)
@@ -177,50 +217,111 @@ export function StudentDetailModal({
     >
       <div className="bg-surface border border-line rounded-2xl w-full max-w-4xl sm:h-[85vh] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
         {/* Encabezado */}
-        <div className="p-5 border-b border-line flex items-start justify-between gap-4 shrink-0">
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-line space-y-2.5 shrink-0">
+          {/* Fila 1: Título (+ estado en desktop) y botón Cerrar */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <h2
+                id="modal-student-id"
+                className="text-base font-bold text-ink leading-tight truncate"
+              >
                 Expediente del estudiante
-              </span>
+              </h2>
               {affective && (
-                <StatusBadge distressPct={affective.avg_distress_pct} />
-              )}
-              {courseLabel && (
-                <span className="px-2.5 py-0.5 rounded-md border border-line text-xs font-medium text-ink">
-                  {courseLabel}
+                <span className="hidden sm:inline-flex">
+                  <StatusBadge distressPct={affective.avg_distress_pct} />
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2
-                id="modal-student-id"
-                className="text-sm font-bold font-mono-num text-ink break-all"
-              >
-                ID: {studentId}
-              </h2>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar expediente"
+              className="inline-flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:border-ink transition cursor-pointer shrink-0"
+            >
+              <span className="hidden sm:inline">Cerrar</span>
+              <X size={14} strokeWidth={2} />
+            </button>
+          </div>
+
+          {/* Fila 2: Metadatos a ancho completo */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-x-2.5 sm:gap-y-1.5 text-xs text-muted">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:contents">
+              {affective && (
+                <span className="inline-flex sm:hidden">
+                  <StatusBadge distressPct={affective.avg_distress_pct} />
+                </span>
+              )}
+
+              {courseLabel && (
+                <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                  <BookOpen
+                    size={13}
+                    strokeWidth={2}
+                    className="text-muted shrink-0"
+                  />
+                  <span>{courseLabel}</span>
+                </span>
+              )}
+
+              {courseLabel && student && (
+                <span
+                  className="hidden sm:inline-block w-px h-3 bg-line shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+
               {student && (
                 <span
-                  className="text-xs text-muted"
+                  className="inline-flex items-center gap-1.5"
                   title={formatDateTime(student.last_updated)}
                 >
-                  Última actividad:{' '}
-                  <span className="font-mono-num text-ink font-medium">
-                    {formatShortDate(student.last_updated)}
+                  <Calendar
+                    size={13}
+                    strokeWidth={2}
+                    className="text-muted shrink-0"
+                  />
+                  <span>
+                    <span className="hidden sm:inline">Última actividad: </span>
+                    <span className="font-mono-num text-ink font-medium">
+                      {formatShortDate(student.last_updated)}
+                    </span>
                   </span>
                 </span>
               )}
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line text-xs font-medium text-ink hover:border-ink transition cursor-pointer shrink-0"
-          >
-            <span>Cerrar</span>
-            <X size={14} strokeWidth={2} />
-          </button>
+            {(courseLabel || student) && (
+              <span
+                className="hidden sm:inline-block w-px h-3 bg-line shrink-0"
+                aria-hidden="true"
+              />
+            )}
+
+            <button
+              type="button"
+              onClick={handleCopyId}
+              title={copiedId ? 'ID copiado' : `Copiar ID: ${studentId}`}
+              className="self-start sm:self-auto inline-flex items-center gap-1.5 px-2 py-1 sm:py-0.5 rounded-md border border-line bg-row-hover text-[11px] font-mono-num text-muted hover:text-ink hover:border-ink/40 transition cursor-pointer max-w-full"
+            >
+              <span className="uppercase text-[10px] tracking-wider shrink-0">
+                ID
+              </span>
+              <span className="text-ink font-medium truncate min-w-0">
+                {studentId}
+              </span>
+              {copiedId ? (
+                <Check
+                  size={12}
+                  strokeWidth={2.2}
+                  className="text-safe shrink-0"
+                />
+              ) : (
+                <Copy size={12} strokeWidth={2} className="shrink-0" />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* 2 Pestañas claras orientadas al docente */}
@@ -486,7 +587,7 @@ export function StudentDetailModal({
                       <h3 className="text-xs font-bold text-ink">
                         {highlightedPost
                           ? highlightedPost.reasonLabel
-                          : 'Publicación destacada del estudiante'}
+                          : 'Último mensaje del estudiante'}
                       </h3>
                       <p className="text-[11px] text-muted">
                         Contexto real de lo que escribió el estudiante en el
@@ -538,214 +639,219 @@ export function StudentDetailModal({
                   ) : null}
                 </div>
 
-                {/* 4. Comparativa con el grupo y datos adicionales (siempre visible) */}
-                <div className="border border-line rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 text-xs font-semibold text-ink">
+                {/* 4. Comparativa con su grupo y datos de actividad */}
+                <div className="rounded-xl border border-line bg-surface overflow-hidden">
+                  <h3 className="px-4 py-3 text-xs font-bold text-ink border-b border-line">
                     Comparativa con su grupo y datos de actividad
-                  </div>
+                  </h3>
 
-                  <div className="p-4 border-t border-line grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-                      {/* Izquierda: Brecha frente al promedio del grupo */}
-                      <div className="md:col-span-5 border border-line rounded-xl p-4 flex flex-col justify-between gap-4">
-                        <div>
-                          <div className="text-xs font-bold text-ink">
-                            Diferencia frente al grupo
-                          </div>
-                          <p className="text-[11px] text-muted mt-0.5">
-                            Puntos porcentuales por encima o debajo del promedio
-                            del curso
-                          </p>
+                  <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-line">
+                    {/* Izquierda: Diferencia frente al grupo */}
+                    <div className="md:col-span-5 p-4 flex flex-col justify-between gap-4">
+                      <div>
+                        <div className="text-xs font-bold text-ink">
+                          Diferencia frente al grupo
                         </div>
+                        <p className="text-[11px] text-muted mt-0.5">
+                          Puntos porcentuales por encima o debajo del promedio
+                          del curso
+                        </p>
+                      </div>
 
-                        <div className="space-y-4 my-auto">
-                          {[
-                            {
-                              key: 'distress',
-                              label: 'Malestar',
-                              studentScore: affective.avg_distress_pct,
-                              groupScore: avgDistress,
-                              lowerIsBetter: true,
-                            },
-                            {
-                              key: 'engagement',
-                              label: 'Participación',
-                              studentScore: behavioral.engagement_score_pct,
-                              groupScore: avgEngagement,
-                              lowerIsBetter: false,
-                            },
-                            {
-                              key: 'cognitive',
-                              label: 'Enfoque',
-                              studentScore: cognitive.cognitive_mastery_pct,
-                              groupScore: avgCognitive,
-                              lowerIsBetter: false,
-                            },
-                          ].map((item) => {
-                            const hasGroup = item.groupScore !== undefined
-                            const rawDelta = hasGroup
-                              ? item.studentScore - item.groupScore!
-                              : 0
-                            const delta = Number(rawDelta.toFixed(1))
-                            const isNeutral = Math.abs(delta) < 0.05
-                            const isFavorable = item.lowerIsBetter
-                              ? delta < 0
-                              : delta > 0
-                            const halfWidth = Math.min(50, Math.abs(delta) / 2)
+                      <div className="space-y-4 my-auto">
+                        {[
+                          {
+                            key: 'distress',
+                            label: 'Malestar',
+                            studentScore: affective.avg_distress_pct,
+                            groupScore: avgDistress,
+                            lowerIsBetter: true,
+                          },
+                          {
+                            key: 'engagement',
+                            label: 'Participación',
+                            studentScore: behavioral.engagement_score_pct,
+                            groupScore: avgEngagement,
+                            lowerIsBetter: false,
+                          },
+                          {
+                            key: 'cognitive',
+                            label: 'Enfoque',
+                            studentScore: cognitive.cognitive_mastery_pct,
+                            groupScore: avgCognitive,
+                            lowerIsBetter: false,
+                          },
+                        ].map((item) => {
+                          const hasGroup = item.groupScore !== undefined
+                          const rawDelta = hasGroup
+                            ? item.studentScore - item.groupScore!
+                            : 0
+                          const delta = Number(rawDelta.toFixed(1))
+                          const isNeutral = Math.abs(delta) < 0.05
+                          const isFavorable = item.lowerIsBetter
+                            ? delta < 0
+                            : delta > 0
+                          const halfWidth = Math.max(
+                            2,
+                            Math.min(50, Math.abs(delta) / 2),
+                          )
 
-                            const deltaTextClass = isNeutral
-                              ? 'text-muted'
-                              : isFavorable
-                                ? 'text-safe'
-                                : item.lowerIsBetter
-                                  ? 'text-risk'
-                                  : 'text-caution'
+                          const deltaTextClass = isNeutral
+                            ? 'text-muted'
+                            : isFavorable
+                              ? 'text-safe'
+                              : item.lowerIsBetter
+                                ? 'text-risk'
+                                : 'text-caution'
 
-                            const barColorClass = isNeutral
-                              ? 'bg-muted'
-                              : isFavorable
-                                ? 'bg-safe'
-                                : item.lowerIsBetter
-                                  ? 'bg-risk'
-                                  : 'bg-caution'
+                          const barColorClass = isNeutral
+                            ? 'bg-muted'
+                            : isFavorable
+                              ? 'bg-safe'
+                              : item.lowerIsBetter
+                                ? 'bg-risk'
+                                : 'bg-caution'
 
-                            const deltaLabel = !hasGroup
-                              ? 'Sin ref.'
-                              : isNeutral
-                                ? 'Igual al grupo'
-                                : `${delta > 0 ? '+' : ''}${delta.toFixed(1)} pts`
+                          const deltaLabel = !hasGroup
+                            ? 'Sin ref.'
+                            : isNeutral
+                              ? 'Igual al grupo'
+                              : `${delta > 0 ? '+' : ''}${delta.toFixed(1)} pts`
 
-                            return (
-                              <div key={item.key} className="space-y-1.5">
-                                <div className="flex items-baseline justify-between gap-2 text-xs">
-                                  <span className="font-semibold text-ink">
-                                    {item.label}
-                                  </span>
-                                  <span
-                                    className={`font-mono-num text-[11px] font-semibold ${deltaTextClass}`}
-                                  >
-                                    {deltaLabel}
-                                  </span>
-                                </div>
-
-                                <div
-                                  className="relative w-full h-2 rounded-full bg-line overflow-hidden"
-                                  title={
-                                    hasGroup
-                                      ? `${item.label}: alumno ${formatPercent(item.studentScore)} vs. grupo ${formatPercent(item.groupScore!)} (${deltaLabel})`
-                                      : `${item.label}: ${formatPercent(item.studentScore)}`
-                                  }
+                          return (
+                            <div key={item.key} className="space-y-1.5">
+                              <div className="flex items-baseline justify-between gap-2 text-xs">
+                                <span className="font-semibold text-ink">
+                                  {item.label}
+                                </span>
+                                <span
+                                  className={`font-mono-num text-[11px] font-semibold ${deltaTextClass}`}
                                 >
-                                  <div className="absolute left-1/2 top-0 bottom-0 w-px bg-ink/35 z-10" />
-                                  {hasGroup && !isNeutral && (
-                                    <div
-                                      className={`absolute top-0 bottom-0 rounded-full transition-all duration-300 ${barColorClass}`}
-                                      style={
-                                        delta > 0
-                                          ? {
-                                              left: '50%',
-                                              width: `${halfWidth}%`,
-                                            }
-                                          : {
-                                              right: '50%',
-                                              width: `${halfWidth}%`,
-                                            }
-                                      }
-                                    />
-                                  )}
-                                </div>
-
-                                <div className="flex items-center justify-between text-[10px] text-muted font-mono-num">
-                                  <span>
-                                    Alumno: {formatPercent(item.studentScore)}
-                                  </span>
-                                  {hasGroup && (
-                                    <span>
-                                      Grupo: {formatPercent(item.groupScore!)}
-                                    </span>
-                                  )}
-                                </div>
+                                  {deltaLabel}
+                                </span>
                               </div>
-                            )
-                          })}
-                        </div>
 
-                        <div className="pt-2.5 border-t border-line flex items-center justify-between gap-2 text-[10px] text-muted">
-                          <span>← Menor al promedio</span>
-                          <span className="text-right">
-                            Mayor al promedio →
-                          </span>
-                        </div>
+                              <div
+                                className="relative w-full h-2 rounded-full bg-line"
+                                title={
+                                  hasGroup
+                                    ? `${item.label}: alumno ${formatPercent(item.studentScore)} vs. grupo ${formatPercent(item.groupScore!)} (${deltaLabel})`
+                                    : `${item.label}: ${formatPercent(item.studentScore)}`
+                                }
+                              >
+                                {hasGroup && !isNeutral && (
+                                  <div
+                                    className={`absolute top-0 bottom-0 transition-all duration-300 ${
+                                      delta > 0
+                                        ? 'rounded-r-full'
+                                        : 'rounded-l-full'
+                                    } ${barColorClass}`}
+                                    style={
+                                      delta > 0
+                                        ? {
+                                            left: '50%',
+                                            width: `${halfWidth}%`,
+                                          }
+                                        : {
+                                            right: '50%',
+                                            width: `${halfWidth}%`,
+                                          }
+                                    }
+                                  />
+                                )}
+                                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-0.5 h-3.5 rounded-full bg-ink/60 z-10 pointer-events-none" />
+                              </div>
+
+                              <div className="flex items-center justify-between text-[10px] text-muted font-mono-num">
+                                <span>
+                                  Alumno: {formatPercent(item.studentScore)}
+                                </span>
+                                {hasGroup && (
+                                  <span>
+                                    Grupo: {formatPercent(item.groupScore!)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )
+                        })}
                       </div>
 
-                      {/* Derecha: Resumen limpio sin tecnicismos */}
-                      <div className="md:col-span-7 border border-line rounded-xl divide-y divide-line flex flex-col justify-between text-xs overflow-hidden">
-                        <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                          <div>
-                            <div className="font-semibold text-ink">
-                              Pico más alto de malestar
-                            </div>
-                            <div className="text-[11px] text-muted mt-0.5">
-                              Nivel máximo detectado en un mensaje
-                            </div>
-                          </div>
-                          <span
-                            className={`font-mono-num text-sm font-bold shrink-0 ${getStatusInfo(affective.max_distress_pct).textClass}`}
-                          >
-                            {formatPercent(affective.max_distress_pct)}
-                          </span>
-                        </div>
-
-                        <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                          <div>
-                            <div className="font-semibold text-ink">
-                              Tipo de aporte principal
-                            </div>
-                            <div className="text-[11px] text-muted mt-0.5">
-                              Lo que más hace al escribir en el foro
-                            </div>
-                          </div>
-                          <span className="font-semibold text-ink text-right shrink-0">
-                            {getIntentLabel(cognitive.primary_intent)}
-                          </span>
-                        </div>
-
-                        <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                          <div>
-                            <div className="font-semibold text-ink">
-                              Constancia en el foro
-                            </div>
-                            <div className="text-[11px] text-muted mt-0.5">
-                              {behavioral.active_span_days > 0
-                                ? `En un periodo de ${behavioral.active_span_days} días`
-                                : 'Participación en un mismo día'}
-                            </div>
-                          </div>
-                          <span className="font-mono-num font-semibold text-ink shrink-0">
-                            {behavioral.unique_active_days}{' '}
-                            {behavioral.unique_active_days === 1
-                              ? 'día activo'
-                              : 'días activos'}
-                          </span>
-                        </div>
-
-                        <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-                          <div>
-                            <div className="font-semibold text-ink">
-                              Extensión de sus mensajes
-                            </div>
-                            <div className="text-[11px] text-muted mt-0.5">
-                              Promedio de{' '}
-                              <span className="font-mono-num font-medium text-ink">
-                                {Math.round(behavioral.avg_word_count)}
-                              </span>{' '}
-                              palabras por mensaje
-                            </div>
-                          </div>
-                          <span className="font-mono-num font-semibold text-ink shrink-0">
-                            {formatNumber(behavioral.total_words)} palabras
-                          </span>
-                        </div>
+                      <div className="pt-2.5 border-t border-line flex items-center justify-between gap-2 text-[10px] text-muted">
+                        <span>← Menor al promedio</span>
+                        <span className="text-right">Mayor al promedio →</span>
                       </div>
+                    </div>
+
+                    {/* Derecha: Datos de actividad */}
+                    <div className="md:col-span-7 flex flex-col divide-y divide-line text-xs">
+                      <div className="flex-1 px-4 py-3.5 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="font-semibold text-ink">
+                            Pico más alto de malestar
+                          </div>
+                          <div className="text-[11px] text-muted mt-0.5">
+                            Nivel máximo detectado en un mensaje
+                          </div>
+                        </div>
+                        <span
+                          className={`font-mono-num text-sm font-bold shrink-0 ${getStatusInfo(affective.max_distress_pct).textClass}`}
+                        >
+                          {formatPercent(affective.max_distress_pct)}
+                        </span>
+                      </div>
+
+                      <div className="flex-1 px-4 py-3.5 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="font-semibold text-ink">
+                            Tipo de aporte principal
+                          </div>
+                          <div className="text-[11px] text-muted mt-0.5">
+                            Lo que más hace al escribir en el foro
+                          </div>
+                        </div>
+                        <span className="font-semibold text-ink text-right shrink-0">
+                          {getIntentLabel(cognitive.primary_intent)}
+                        </span>
+                      </div>
+
+                      <div className="flex-1 px-4 py-3.5 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="font-semibold text-ink">
+                            Constancia en el foro
+                          </div>
+                          <div className="text-[11px] text-muted mt-0.5">
+                            {behavioral.active_span_days > 0
+                              ? `En un periodo de ${behavioral.active_span_days} días`
+                              : 'Participación en un mismo día'}
+                          </div>
+                        </div>
+                        <span className="font-mono-num font-semibold text-ink shrink-0">
+                          {behavioral.unique_active_days}{' '}
+                          {behavioral.unique_active_days === 1
+                            ? 'día activo'
+                            : 'días activos'}
+                        </span>
+                      </div>
+
+                      <div className="flex-1 px-4 py-3.5 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="font-semibold text-ink">
+                            Extensión de sus mensajes
+                          </div>
+                          <div className="text-[11px] text-muted mt-0.5">
+                            Promedio de{' '}
+                            <span className="font-mono-num font-medium text-ink">
+                              {Math.round(behavioral.avg_word_count)}
+                            </span>{' '}
+                            palabras por mensaje
+                          </div>
+                        </div>
+                        <span className="font-mono-num font-semibold text-ink shrink-0">
+                          {formatNumber(behavioral.total_words)} palabras
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -819,7 +925,7 @@ export function StudentDetailModal({
                         </div>
                       </div>
 
-                      <div className="border border-line rounded-xl px-4 py-3 bg-surface">
+                      <div className="border border-line rounded-xl px-2.5 sm:px-4 py-3 bg-surface">
                         <TimelineChart
                           timeline={timeline}
                           selectedIndex={safePostIdx}
@@ -851,24 +957,17 @@ export function StudentDetailModal({
 
                       {hasMultiplePosts && (
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="text-muted select-none">
+                          <span className="text-muted select-none whitespace-nowrap">
                             Filtrar por estado:
                           </span>
-                          <select
-                            aria-label="Filtrar mensajes por estado"
+                          <FilterSelect
+                            ariaLabel="Filtrar mensajes por estado"
                             value={postStatusFilter}
-                            onChange={(event) =>
-                              setPostStatusFilter(
-                                event.target.value as StatusFilter,
-                              )
-                            }
-                            className="px-2.5 py-1 rounded-md border border-line bg-surface text-xs text-ink font-medium focus:outline-none focus:border-ink cursor-pointer"
-                          >
-                            <option value="">Todos los mensajes</option>
-                            <option value="risk">Prioritario</option>
-                            <option value="caution">Atención</option>
-                            <option value="safe">Estable</option>
-                          </select>
+                            options={POST_STATUS_OPTIONS}
+                            onChange={setPostStatusFilter}
+                            align="right"
+                            className="w-[160px]"
+                          />
                         </div>
                       )}
                     </div>
@@ -909,31 +1008,40 @@ export function StudentDetailModal({
         </div>
 
         {/* Pie del Modal */}
-        <div className="px-5 py-3 border-t border-line flex items-center justify-between bg-surface text-xs shrink-0">
+        <div className="px-4 sm:px-5 py-3 border-t border-line flex items-center justify-between gap-2 bg-surface text-xs shrink-0">
           <button
             type="button"
             disabled={currentIndex <= 0}
             onClick={onNavigatePrev}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line text-ink hover:border-ink transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+            aria-label="Expediente anterior"
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-line text-ink hover:border-ink transition cursor-pointer whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed"
           >
-            <ChevronLeft size={14} strokeWidth={2} />
-            <span>Expediente anterior</span>
+            <ChevronLeft size={14} strokeWidth={2} className="shrink-0" />
+            <span>Anterior</span>
           </button>
 
-          <span className="font-mono-num text-muted">
-            {currentIndex >= 0
-              ? `Expediente ${currentIndex + 1} de ${totalInPage}`
-              : ''}
+          <span className="font-mono-num text-muted whitespace-nowrap">
+            {currentIndex >= 0 ? (
+              <>
+                <strong className="text-ink font-semibold">
+                  {currentIndex + 1}
+                </strong>{' '}
+                de {totalInPage}
+              </>
+            ) : (
+              ''
+            )}
           </span>
 
           <button
             type="button"
             disabled={currentIndex < 0 || currentIndex >= totalInPage - 1}
             onClick={onNavigateNext}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line text-ink hover:border-ink transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+            aria-label="Siguiente expediente"
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg border border-line text-ink hover:border-ink transition cursor-pointer whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed"
           >
-            <span>Siguiente expediente</span>
-            <ChevronRight size={14} strokeWidth={2} />
+            <span>Siguiente</span>
+            <ChevronRight size={14} strokeWidth={2} className="shrink-0" />
           </button>
         </div>
       </div>
