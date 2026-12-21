@@ -1,6 +1,7 @@
 import { RotateCcw, Search, X } from 'lucide-react'
 import type { StatusFilter } from '../../types/student'
 import { DEFAULT_INTENT_OPTIONS, getIntentLabel } from '../../utils/labels'
+import { FilterSelect, type FilterSelectOption } from './FilterSelect'
 
 interface StudentsFilterBarProps {
   search: string
@@ -15,6 +16,20 @@ interface StudentsFilterBarProps {
   onResetFilters: () => void
 }
 
+const STATUS_OPTIONS: FilterSelectOption<StatusFilter>[] = [
+  { value: '', label: 'Todos los estados' },
+  { value: 'risk', label: 'Prioritario' },
+  { value: 'caution', label: 'Atención' },
+  { value: 'safe', label: 'Estable' },
+]
+
+const MIN_POSTS_OPTIONS: FilterSelectOption<number>[] = [
+  { value: 1, label: '1+ mensajes (todos)' },
+  { value: 2, label: '2+ mensajes' },
+  { value: 5, label: '5+ mensajes' },
+  { value: 10, label: '10+ mensajes' },
+]
+
 export function StudentsFilterBar({
   search,
   status,
@@ -27,15 +42,25 @@ export function StudentsFilterBar({
   onMinPostsChange,
   onResetFilters,
 }: StudentsFilterBarProps) {
-  const intentOptions =
-    availableIntents.length > 0 ? availableIntents : DEFAULT_INTENT_OPTIONS
+  const intentOptions: FilterSelectOption<string>[] = [
+    { value: '', label: 'Todos los enfoques' },
+    ...(availableIntents.length > 0
+      ? availableIntents
+      : DEFAULT_INTENT_OPTIONS
+    ).map((option) => ({
+      value: option,
+      label: getIntentLabel(option),
+    })),
+  ]
+
   const hasActiveFilters = Boolean(
     search.trim() || status || intent || minPosts > 1,
   )
 
   return (
-    <div className="px-5 py-3.5 border-b border-line flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div className="relative w-full lg:w-56 shrink-0">
+    <div className="px-4 sm:px-5 py-3.5 border-b border-line flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      {/* Barra de búsqueda */}
+      <div className="relative w-full lg:flex-1 lg:min-w-[260px] xl:min-w-[310px] lg:max-w-[360px]">
         <Search
           size={14}
           strokeWidth={2}
@@ -48,7 +73,7 @@ export function StudentsFilterBar({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Buscar estudiante por ID"
           aria-label="Buscar estudiante por ID"
-          className="w-full pl-8 pr-7 py-1.5 rounded-md border border-muted bg-surface text-xs text-ink placeholder:text-muted focus:outline-none focus:border-ink font-mono-num"
+          className="w-full pl-8 pr-7 py-1.5 rounded-md border border-muted bg-surface text-xs text-ink placeholder:text-muted placeholder:font-sans focus:outline-none focus:border-ink font-mono-num"
         />
         {search && (
           <button
@@ -62,62 +87,56 @@ export function StudentsFilterBar({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 text-xs">
-        <span className="text-muted select-none">Filtrar por:</span>
+      {/* Controles de filtro: grid alineado en móvil/tablet y fila única en escritorio */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-2 text-xs lg:shrink-0">
+        {/* Encabezado de filtros en móvil/tablet; en desktop se integra en línea */}
+        <div className="flex items-center justify-between lg:contents">
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              title="Restablecer filtros"
+              className="order-2 lg:order-none inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-line bg-row-hover text-xs font-medium text-ink hover:border-ink transition cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RotateCcw size={12} strokeWidth={2} className="shrink-0" />
+              <span>Limpiar</span>
+            </button>
+          )}
 
-        <select
-          id="status-select"
-          aria-label="Filtrar por prioridad"
-          value={status}
-          onChange={(event) =>
-            onStatusChange(event.target.value as StatusFilter)
-          }
-          className="px-3 py-1.5 rounded-md border border-line bg-surface text-xs text-ink font-medium focus:outline-none focus:border-ink cursor-pointer min-w-[160px]"
-        >
-          <option value="">Todos los estados</option>
-          <option value="risk">Prioritario</option>
-          <option value="caution">Atención</option>
-          <option value="safe">Estable</option>
-        </select>
+          <span className="order-1 lg:order-none text-muted select-none whitespace-nowrap">
+            Filtrar por:
+          </span>
+        </div>
 
-        <select
-          id="intent-select"
-          aria-label="Filtrar por enfoque"
-          value={intent}
-          onChange={(event) => onIntentChange(event.target.value)}
-          className="px-3 py-1.5 rounded-md border border-line bg-surface text-xs text-ink font-medium focus:outline-none focus:border-ink cursor-pointer min-w-[175px]"
-        >
-          <option value="">Todos los enfoques</option>
-          {intentOptions.map((option) => (
-            <option key={option} value={option}>
-              {getIntentLabel(option)}
-            </option>
-          ))}
-        </select>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:items-center gap-2">
+          <FilterSelect
+            id="status-select"
+            ariaLabel="Filtrar por prioridad"
+            value={status}
+            options={STATUS_OPTIONS}
+            onChange={onStatusChange}
+            className="w-full lg:w-[148px]"
+          />
 
-        <select
-          id="min-posts-select"
-          aria-label="Filtrar por cantidad de mensajes"
-          value={minPosts}
-          onChange={(event) => onMinPostsChange(Number(event.target.value))}
-          className="px-3 py-1.5 rounded-md border border-line bg-surface text-xs text-ink font-medium focus:outline-none focus:border-ink cursor-pointer min-w-[175px]"
-        >
-          <option value={1}>1+ mensajes (todos)</option>
-          <option value={2}>2+ mensajes</option>
-          <option value={5}>5+ mensajes</option>
-          <option value={10}>10+ mensajes</option>
-        </select>
+          <FilterSelect
+            id="intent-select"
+            ariaLabel="Filtrar por enfoque"
+            value={intent}
+            options={intentOptions}
+            onChange={onIntentChange}
+            className="col-span-2 sm:col-span-1 order-3 sm:order-none w-full lg:w-[168px]"
+          />
 
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-line text-xs text-muted hover:text-ink hover:border-ink transition cursor-pointer"
-          >
-            <RotateCcw size={12} strokeWidth={2} />
-            <span>Limpiar</span>
-          </button>
-        )}
+          <FilterSelect
+            id="min-posts-select"
+            ariaLabel="Filtrar por cantidad de mensajes"
+            value={minPosts}
+            options={MIN_POSTS_OPTIONS}
+            onChange={onMinPostsChange}
+            align="right"
+            className="order-2 sm:order-none w-full lg:w-[162px]"
+          />
+        </div>
       </div>
     </div>
   )
