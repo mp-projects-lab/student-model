@@ -1,132 +1,132 @@
-# Arquitectura del Sistema y Stack Tecnológico
+# System Architecture and Tech Stack
 
-[← Volver al README principal](../README.md)
+[← Back to main README](../README.md)
 
-Este documento describe en detalle la arquitectura de **Student Model — Learning Analytics Dashboard**, el flujo de datos de extremo a extremo y las responsabilidades de cada capa tecnológica.
+This document describes the architecture of **Student Model — Learning Analytics Dashboard**, its end-to-end data flow, and the responsibilities of each technology layer.
 
 ---
 
-## 1. Visión General del Flujo de Datos
+## 1. End-to-End Data Flow
 
-El proyecto separa el **procesamiento analítico por lotes (offline NLP)** de la **consulta interactiva en tiempo real (API + Dashboard)** para garantizar tiempos de respuesta rápidos sin requerir GPU en producción:
+The system decouples **offline batch NLP processing** from **real-time interactive querying (API + Dashboard)** to deliver fast response times without requiring a GPU in production:
 
 ```mermaid
 flowchart LR
-    A["Dataset Stanford MOOC<br/>(stanfordMOOCForumPostsSet.xlsx)"] --> B["Pipeline NLP Offline<br/>(backend/pipeline.py)"]
-    B --> C["Checkpoint CSV<br/>(Processed_forum_posts.csv)"]
-    B --> D["Perfiles Precalculados<br/>(backend/student_profiles.json)"]
-    D -->|"seed_database() al iniciar"| E[("PostgreSQL 15<br/>Tabla student_profiles<br/>Relacional + JSONB")]
-    E <-->|"SQLAlchemy 2.0"| F["API REST<br/>(FastAPI + Uvicorn)"]
-    F <-->|"JSON sobre HTTP (GET)"| G["Dashboard Docente<br/>(React 19 + TypeScript + Vite)"]
+    A["Stanford MOOC Dataset<br/>(stanfordMOOCForumPostsSet.xlsx)"] --> B["Offline NLP Pipeline<br/>(backend/pipeline.py)"]
+    B --> C["CSV Checkpoint<br/>(Processed_forum_posts.csv)"]
+    B --> D["Precomputed Profiles<br/>(backend/student_profiles.json)"]
+    D -->|"seed_database() on startup"| E[("PostgreSQL 15<br/>student_profiles table<br/>Relational + JSONB")]
+    E <-->|"SQLAlchemy 2.0"| F["REST API<br/>(FastAPI + Uvicorn)"]
+    F <-->|"JSON over HTTP (GET)"| G["Instructor Dashboard<br/>(React 19 + TypeScript + Vite)"]
 ```
 
-1. **Ingesta y NLP (Offline):** `backend/pipeline.py` limpia las 29,604 publicaciones originales del dataset _Stanford MOOC Forum Posts_, obtiene 28,682 publicaciones válidas de 10,924 estudiantes, ejecuta inferencia con RoBERTa y DeBERTa-v3 y agrega los resultados en `backend/student_profiles.json`.
-2. **Carga automática (`seed_database`):** Al iniciar el contenedor `api-backend`, el ciclo `lifespan` de FastAPI crea la tabla `student_profiles` en PostgreSQL 15 y realiza el volcado masivo si la tabla está vacía o si detecta una versión más reciente del archivo JSON.
-3. **Consulta analítica (Online):** FastAPI consulta directamente PostgreSQL (usando columnas escalares indexadas + expresiones `JSONB` + carga diferida de `timeline`) y expone endpoints de solo lectura validados con Pydantic v2.
-4. **Visualización pedagógica:** El frontend en React consume la API y traduce los indicadores técnicos en métricas interpretables para docentes y tutores.
+1. **Ingestion & NLP (Offline):** `backend/pipeline.py` cleans the 29,604 raw posts from the _Stanford MOOC Forum Posts_ dataset into 28,682 valid posts across 10,924 students, runs batch inference with RoBERTa and DeBERTa-v3, and aggregates profiles into `backend/student_profiles.json`.
+2. **Automatic Seeding (`seed_database`):** When `api-backend` starts, FastAPI's `lifespan` hook creates the `student_profiles` table in PostgreSQL 15 and bulk-inserts all profiles if the table is empty or if a newer JSON payload is detected on disk.
+3. **Analytical Querying (Online):** FastAPI queries PostgreSQL directly (combining indexed scalar columns, `JSONB` SQL expressions, and deferred loading of `timeline`) and serves read-only endpoints validated with Pydantic v2.
+4. **Pedagogical Visualization:** The React frontend consumes the API and translates technical scores into actionable indicators for instructors and tutors.
 
 ---
 
-## 2. Stack Tecnológico Detallado
+## 2. Detailed Tech Stack
 
 ### Frontend (`frontend/`)
 
-| Tecnología | Versión / Detalle | Rol en el proyecto |
+| Technology | Version / Detail | Role in the Project |
 | :--- | :--- | :--- |
-| **React** | `19.2.x` | Construcción de la interfaz modular y reactiva del panel docente. |
-| **TypeScript** | `~6.0` | Tipado estricto sincronizado con los contratos Pydantic de la API (`src/types/student.ts`). |
-| **Vite** | `8.2.x` | Servidor de desarrollo con HMR y empaquetador de producción. |
-| **Tailwind CSS** | `4.3.x` (`@tailwindcss/vite`) | Sistema de estilos utilitario y tokens semánticos (`risk`, `caution`, `safe`, `surface`, `ink`). |
-| **Lucide React** | `1.76.x` | Iconografía consistente en tarjetas, filtros, modales y guía interactiva. |
-| **Visualizaciones SVG propias** | Sin librerías externas pesadas | Gráfica cronológica interactiva (`TimelineChart`), barras de perfil multidimensional y comparativas contra el promedio del curso. |
-| **pnpm** | Corepack (Node 20) | Gestión rápida y determinista de dependencias. |
+| **React** | `19.2.x` | Modular, reactive user interface for the instructor dashboard. |
+| **TypeScript** | `~6.0` | Strict typing synchronized with the backend Pydantic contracts (`src/types/student.ts`). |
+| **Vite** | `8.2.x` | Development server with HMR and production bundler. |
+| **Tailwind CSS** | `4.3.x` (`@tailwindcss/vite`) | Utility-first styling and semantic design tokens (`risk`, `caution`, `safe`, `surface`, `ink`). |
+| **Lucide React** | `1.76.x` | Consistent iconography across KPI cards, filters, modals, and the built-in guide. |
+| **Custom SVG Visualizations** | No heavy charting library | Interactive chronological chart (`TimelineChart`), multidimensional profile bars, and course-average comparison bars. |
+| **pnpm** | Corepack (Node 20) | Fast, deterministic package management. |
 
 ### Backend (`backend/`)
 
-| Tecnología | Versión / Detalle | Rol en el proyecto |
+| Technology | Version / Detail | Role in the Project |
 | :--- | :--- | :--- |
-| **Python** | `3.10` (`python:3.10-slim`) | Entorno de ejecución de la API y los scripts de datos/evaluación. |
-| **FastAPI** | — | Framework web asíncrono con validación automática y documentación OpenAPI/Swagger (`/docs`). |
-| **Uvicorn** | — | Servidor ASGI con `--reload` para desarrollo dentro de Docker. |
-| **SQLAlchemy** | `2.0` (`DeclarativeBase`) | ORM, generación de esquema, expresiones `JSONB` y carga diferida (`defer`). |
-| **Pydantic** | `v2` | Contratos de entrada/salida y validación de query params (`backend/schemas.py`). |
-| **psycopg2-binary** | — | Driver de conexión entre SQLAlchemy y PostgreSQL. |
+| **Python** | `3.10` (`python:3.10-slim`) | Runtime for the API and data/evaluation scripts. |
+| **FastAPI** | — | Async web framework with automatic request validation and OpenAPI/Swagger docs (`/docs`). |
+| **Uvicorn** | — | ASGI server running with `--reload` for Docker development. |
+| **SQLAlchemy** | `2.0` (`DeclarativeBase`) | ORM, schema creation, `JSONB` expressions, and deferred column loading (`defer`). |
+| **Pydantic** | `v2` | Request/response contracts and query parameter validation (`backend/schemas.py`). |
+| **psycopg2-binary** | — | PostgreSQL driver used by SQLAlchemy. |
 
-### Base de Datos e Infraestructura
+### Database & Infrastructure
 
-| Tecnología | Versión / Detalle | Rol en el proyecto |
+| Technology | Version / Detail | Role in the Project |
 | :--- | :--- | :--- |
-| **PostgreSQL** | `15` (`postgres:15-alpine`) | Persistencia relacional + `JSONB` con volumen nombrado `db_data` y `healthcheck`. |
-| **Docker & Docker Compose** | 3 servicios orquestados | Aislamiento y despliegue reproducible (`db`, `api-backend`, `ui-frontend`). |
+| **PostgreSQL** | `15` (`postgres:15-alpine`) | Relational + `JSONB` persistence with named volume `db_data` and a `healthcheck`. |
+| **Docker & Docker Compose** | 3 orchestrated services | Isolated, reproducible multi-service runtime (`db`, `api-backend`, `ui-frontend`). |
 
-### Pipeline de Ciencia de Datos y NLP (`backend/pipeline.py`, `backend/evaluate_models.py`)
+### Data Science & NLP Pipeline (`backend/pipeline.py`, `backend/evaluate_models.py`)
 
-| Tecnología | Rol en el proyecto |
+| Technology | Role in the Project |
 | :--- | :--- |
-| **PyTorch** | Aceleración automática en NVIDIA CUDA (`float16`), Apple Silicon MPS o CPU. |
-| **Hugging Face `transformers`** | Inferencia por lotes con `SamLowe/roberta-base-go_emotions` y `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`. |
-| **pandas / numpy / openpyxl** | Limpieza del archivo `.xlsx`, agregaciones estadísticas por cohorte y evaluación de métricas. |
-| **tqdm** | Barras de progreso durante la inferencia por lotes. |
+| **PyTorch** | Automatic hardware acceleration on NVIDIA CUDA (`float16`), Apple Silicon MPS, or CPU. |
+| **Hugging Face `transformers`** | Batch inference with `SamLowe/roberta-base-go_emotions` and `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`. |
+| **pandas / numpy / openpyxl** | `.xlsx` ingestion/cleaning, cohort-normalized statistical aggregations, and model evaluation. |
+| **tqdm** | Progress bars during batch NLP inference. |
 
 ---
 
-## 3. Arquitectura del Frontend
+## 3. Frontend Architecture
 
-El frontend está organizado por responsabilidades dentro de `frontend/src/`:
+The frontend is organized by responsibility under `frontend/src/`:
 
 ```text
 frontend/src/
-├── App.tsx                  # Contenedor principal (Header, Main y GuideModal)
-├── main.tsx                 # Punto de entrada React
-├── index.css                # Configuración Tailwind v4 y tokens de tema
-├── types/student.ts         # Interfaces TypeScript alineadas con backend/schemas.py
+├── App.tsx                  # Root layout (Header, Main, and GuideModal)
+├── main.tsx                 # React entry point
+├── index.css                # Tailwind v4 configuration and theme tokens
+├── types/student.ts         # TypeScript interfaces aligned with backend/schemas.py
 ├── services/
-│   ├── api.ts               # Cliente fetch con AbortSignal, ApiError y query builder
-│   └── studentsService.ts   # Llamadas a /api/analytics, /api/students y /api/students/{id}
+│   ├── api.ts               # fetch wrapper with AbortSignal, ApiError, and query builder
+│   └── studentsService.ts   # API calls to /api/analytics, /api/students, and /api/students/{id}
 ├── hooks/
-│   ├── useCourseAnalytics.ts # Consulta KPIs agregados del curso activo
-│   ├── useStudents.ts        # Consulta tabla paginada con filtros y cancelación en vuelo
-│   ├── useStudentDetail.ts   # Carga bajo demanda del expediente completo (incluye timeline)
-│   └── useDebounce.ts        # Debounce (300 ms) para la búsqueda por student_id
+│   ├── useCourseAnalytics.ts # Fetches aggregated KPIs for the selected course
+│   ├── useStudents.ts        # Fetches paginated student table with filters and request cancellation
+│   ├── useStudentDetail.ts   # On-demand fetch for the full student record (including timeline)
+│   └── useDebounce.ts        # 300 ms debounce for student_id search input
 ├── utils/
-│   ├── status.ts            # Mapeo de umbrales (<15% Estable, 15-29.9% Atención, >=30% Prioritario)
-│   ├── labels.ts            # Traducción al español de cursos, 28 emociones y etiquetas CoI
-│   ├── pedagogical.ts       # Recomendaciones docentes, tendencia temporal y mensajes destacados
-│   └── formatters.ts        # Formateo consistente de números, porcentajes y fechas
+│   ├── status.ts            # Threshold mapping (<15% Safe, 15–29.9% Caution, >=30% Risk)
+│   ├── labels.ts            # Display labels for courses, 28 emotions, and CoI intents
+│   ├── pedagogical.ts       # Instructor recommendations, temporal trend, and highlighted posts
+│   └── formatters.ts        # Consistent formatting for numbers, percentages, and dates
 └── components/
-    ├── layout/              # Header sticky con botón de guía y Main orquestador
-    ├── filters/             # CoursePills, StudentsFilterBar y FilterSelect accesible
-    ├── kpi/                 # CourseOverviewGrid (4 tarjetas: Estado, Perfil, Emociones, Enfoque)
-    ├── students/            # StudentsTable, StatusBadge y StudentsPagination
-    ├── charts/              # TimelineChart (evolución SVG con umbral de 30% y puntos clicables)
-    └── modals/              # StudentDetailModal (Resumen + Mensajes), ForumPostCard y GuideModal
+    ├── layout/              # Sticky Header with guide trigger and Main orchestrator
+    ├── filters/             # CoursePills, StudentsFilterBar, and accessible FilterSelect
+    ├── kpi/                 # CourseOverviewGrid (4 cards: Status, Profile, Emotions, Focus)
+    ├── students/            # StudentsTable, StatusBadge, and StudentsPagination
+    ├── charts/              # TimelineChart (SVG evolution chart with 30% threshold and clickable points)
+    └── modals/              # StudentDetailModal (Summary + Messages), ForumPostCard, and GuideModal
 ```
 
-### Interacciones clave en el panel
+### Key Dashboard Interactions
 
-- **Filtros cruzados desde KPIs:** Hacer clic en un segmento de _Estado de los estudiantes_ (`Prioritario`, `Atención`, `Estable`) o en una categoría de _Enfoque de participación_ (CoI) filtra automáticamente la tabla inferior.
-- **Expediente del estudiante (`StudentDetailModal`):** Al seleccionar una fila se solicita `GET /api/students/{student_id}` para traer el historial `timeline` completo. Incluye navegación entre alumnos de la página actual, comparativa en puntos frente al promedio del grupo (`Alumno − Grupo`), línea de tiempo interactiva y filtrado de publicaciones individuales por nivel de malestar.
-- **Guía integrada (`GuideModal`):** Modal con 3 pestañas (_Colores y tabla_, _Gráficas del curso_, _Expediente del alumno_) pensada para docentes sin perfil técnico.
+- **Cross-filtering from KPI cards:** Clicking a status segment (`Prioritario`, `Atención`, `Estable`) or a cognitive focus category (CoI) automatically filters the student table below.
+- **Student Detail Modal (`StudentDetailModal`):** Selecting a row requests `GET /api/students/{student_id}` to fetch the full `timeline`. It supports previous/next navigation across the current page, point-difference comparison against the course average (`Student − Group`), an interactive timeline chart, and per-post filtering by distress tier.
+- **Built-in Guide (`GuideModal`):** Three-tab help modal designed for non-technical instructors explaining table colors, course KPI cards, and individual student records.
 
 ---
 
-## 4. Arquitectura del Backend
+## 4. Backend Architecture
 
-El backend en `backend/` sigue una separación minimalista orientada a rendimiento de lectura:
+The backend in `backend/` follows a lightweight, read-optimized structure:
 
-- **`database.py`:** Lee `DATABASE_URL`, inicializa el motor SQLAlchemy con `pool_pre_ping=True`, provee `SessionLocal` y la dependencia `get_db()`.
-- **`models.py`:** Define el modelo ORM `StudentProfile` sobre la tabla `student_profiles` con 5 columnas escalares indexables y 3 columnas `JSONB`.
-- **`schemas.py`:** Define los tipos literales (`CourseType`, `DistressStatus`, `SortField`, `SortOrder`) y los modelos de respuesta Pydantic que garantizan el contrato con el frontend.
+- **`database.py`:** Reads `DATABASE_URL`, initializes the SQLAlchemy engine with `pool_pre_ping=True`, and exposes `SessionLocal` and the `get_db()` dependency.
+- **`models.py`:** Defines the `StudentProfile` ORM model mapped to `student_profiles` with 5 scalar columns and 3 `JSONB` columns.
+- **`schemas.py`:** Defines literal types (`CourseType`, `DistressStatus`, `SortField`, `SortOrder`) and Pydantic response models enforcing the frontend API contract.
 - **`main.py`:**
-  - Configura `lifespan` para ejecutar `seed_database()` al iniciar y cerrar el pool (`engine.dispose()`) al detener.
-  - Configura CORS configurable mediante `ALLOWED_ORIGINS` restringido a métodos `GET`.
-  - Expone agregaciones SQL directas sobre `JSONB` para `/api/analytics` y paginación con `defer(StudentProfile.timeline)` en `/api/students`.
+  - Configures `lifespan` to run `seed_database()` on startup and call `engine.dispose()` on shutdown.
+  - Configures CORS via `ALLOWED_ORIGINS`, restricted to `GET` requests.
+  - Executes SQL aggregations directly over `JSONB` fields for `/api/analytics` and applies `defer(StudentProfile.timeline)` in `/api/students`.
 
 ---
 
-## Documentación Relacionada
+## Related Documentation
 
-- [Esquema de Base de Datos y Diseño Híbrido](database.md)
-- [Pipeline NLP, Modelos y Marco Pedagógico](nlp-pipeline.md)
-- [Referencia de la API REST](api-reference.md)
-- [Guía de Despliegue y Desarrollo](deployment-and-dev.md)
+- [Database Schema & Hybrid Design](database.md)
+- [NLP Pipeline, Models & Pedagogical Framework](nlp-pipeline.md)
+- [REST API Reference](api-reference.md)
+- [Deployment & Development Guide](deployment-and-dev.md)

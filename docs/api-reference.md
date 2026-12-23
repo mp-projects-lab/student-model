@@ -1,33 +1,33 @@
-# Referencia de la API REST (FastAPI)
+# REST API Reference (FastAPI)
 
-[← Volver al README principal](../README.md)
+[← Back to main README](../README.md)
 
-El backend en [`backend/main.py`](../backend/main.py) expone una API REST de solo lectura (`GET`) validada con **Pydantic v2** ([`backend/schemas.py`](../backend/schemas.py)).
+The backend in [`backend/main.py`](../backend/main.py) exposes a read-only (`GET`) REST API validated with **Pydantic v2** ([`backend/schemas.py`](../backend/schemas.py)).
 
-- **URL base local (Docker):** `http://localhost:8000`
-- **Documentación interactiva Swagger UI:** `http://localhost:8000/docs`
-- **Documentación ReDoc:** `http://localhost:8000/redoc`
-- **CORS:** Permite orígenes configurados en la variable de entorno `ALLOWED_ORIGINS` (por defecto `http://localhost:5173,http://127.0.0.1:5173`).
+- **Local base URL (Docker):** `http://localhost:8000`
+- **Interactive Swagger UI:** `http://localhost:8000/docs`
+- **ReDoc:** `http://localhost:8000/redoc`
+- **CORS:** Allows origins defined in `ALLOWED_ORIGINS` (defaults to `http://localhost:5173,http://127.0.0.1:5173`).
 
 ---
 
-## Resumen de Endpoints
+## Endpoints Summary
 
-| Método | Ruta | Uso principal |
+| Method | Path | Primary Use |
 | :--- | :--- | :--- |
-| `GET` | `/` | Healthcheck básico de la API. |
-| `GET` | `/api/summary` | Conteos globales de estudiantes, alertas altas y desglose por curso. |
-| `GET` | `/api/analytics` | Métricas agregadas para las 4 tarjetas KPI del dashboard (global o por curso). |
-| `GET` | `/api/students` | Listado paginado con filtros, búsqueda segura y ordenamiento. |
-| `GET` | `/api/students/{student_id}` | Expediente completo de un estudiante incluyendo su historial `timeline`. |
+| `GET` | `/` | Basic service healthcheck. |
+| `GET` | `/api/summary` | Global student counts, high-distress totals, and course breakdown. |
+| `GET` | `/api/analytics` | Aggregated metrics for the 4 dashboard KPI cards (global or per course). |
+| `GET` | `/api/students` | Paginated student list with filters, escaped search, and sorting. |
+| `GET` | `/api/students/{student_id}` | Full student record including the chronological `timeline`. |
 
 ---
 
 ## 1. `GET /`
 
-Verifica que el servicio FastAPI esté activo.
+Confirms the FastAPI service is running.
 
-**Respuesta `200 OK`:**
+**Response `200 OK`:**
 ```json
 {
   "mensaje": "API del Student Model funcionando correctamente con PostgreSQL"
@@ -38,9 +38,9 @@ Verifica que el servicio FastAPI esté activo.
 
 ## 2. `GET /api/summary`
 
-Devuelve un resumen global de la cohorte en una única consulta SQL agrupada por `course_type`.
+Returns a global cohort summary in a single SQL query grouped by `course_type`.
 
-**Respuesta `200 OK` (`DashboardSummaryResponse`):**
+**Response `200 OK` (`DashboardSummaryResponse`):**
 ```json
 {
   "total_students": 10924,
@@ -58,17 +58,17 @@ Devuelve un resumen global de la cohorte en una única consulta SQL agrupada por
 
 ## 3. `GET /api/analytics`
 
-Calcula en PostgreSQL las métricas agregadas para las cuatro tarjetas superiores del panel: distribución por estado, perfil multidimensional promedio, top 5 emociones predominantes, distribución de intenciones CoI y promedios por curso (`course_radars`) para comparativas en el modal del estudiante.
+Computes aggregated metrics directly in PostgreSQL for the four top dashboard cards: risk status distribution, multidimensional averages, top 5 primary emotions, CoI intent distribution, and per-course averages (`course_radars`) used for student-vs-group comparisons.
 
 ### Query Parameters
 
-| Parámetro | Tipo | Requerido | Descripción |
+| Parameter | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
-| `course_type` | `Education \| Medicine \| Humanities` | No | Filtra los agregados a un curso específico. Si se omite, devuelve el consolidado global. |
+| `course_type` | `Education \| Medicine \| Humanities` | No | Filters aggregates to a single course domain. Omit for global totals. |
 
-**Ejemplo:** `GET /api/analytics?course_type=Education`
+**Example:** `GET /api/analytics?course_type=Education`
 
-**Respuesta `200 OK` (`CourseAnalyticsResponse`):**
+**Response `200 OK` (`CourseAnalyticsResponse`):**
 ```json
 {
   "course_type": "Education",
@@ -107,28 +107,28 @@ Calcula en PostgreSQL las métricas agregadas para las cuatro tarjetas superiore
 
 ## 4. `GET /api/students`
 
-Devuelve la tabla paginada de estudiantes y el conteo total de coincidencias (`total_matching`). Por defecto aplica carga diferida sobre `timeline` (`include_timeline=false`) para mantener respuestas ligeras.
+Returns a paginated list of students along with `total_matching`. By default, applies deferred loading on `timeline` (`include_timeline=false`) to keep responses fast and lightweight.
 
 ### Query Parameters
 
-| Parámetro | Tipo | Default | Descripción |
+| Parameter | Type | Default | Description |
 | :--- | :--- | :---: | :--- |
-| `course_type` | `Education \| Medicine \| Humanities` | `null` | Filtra por área del curso. |
-| `status` | `risk \| caution \| safe` | `null` | Filtra por nivel de malestar (`>=30%`, `15–29.9%`, `<15%`). Tiene prioridad sobre `high_distress_only`. |
-| `intent` | `string` | `null` | Filtra por intención cognitiva exacta (`dimensions.cognitive.primary_intent`). |
-| `high_distress_only` | `boolean` | `false` | Filtra estudiantes con `high_distress_flag = true` (usado cuando `status` no se envía). |
-| `min_posts` | `int (>= 0)` | `1` | Número mínimo de publicaciones del estudiante. |
-| `search` | `string` | `null` | Búsqueda insensible a mayúsculas sobre `student_id` (`ILIKE` con escape de comodines `\`, `%`, `_`). |
-| `sort_by` | `total_posts \| last_updated \| student_id \| avg_distress` | `total_posts` | Campo de ordenamiento principal (desempate determinista por `student_id ASC`). |
-| `sort_order` | `asc \| desc` | `desc` | Dirección del ordenamiento. |
-| `limit` | `int (1–500)` | `50` | Tamaño de página. |
-| `offset` | `int (>= 0)` | `0` | Desplazamiento de registros para paginación. |
-| `include_timeline` | `boolean` | `false` | Si es `true`, incluye el arreglo completo `timeline` en cada elemento. |
+| `course_type` | `Education \| Medicine \| Humanities` | `null` | Filters by course domain. |
+| `status` | `risk \| caution \| safe` | `null` | Filters by distress tier (`>=30%`, `15–29.9%`, `<15%`). Takes precedence over `high_distress_only`. |
+| `intent` | `string` | `null` | Exact filter on `dimensions.cognitive.primary_intent`. |
+| `high_distress_only` | `boolean` | `false` | Filters students with `high_distress_flag = true` (used when `status` is not provided). |
+| `min_posts` | `int (>= 0)` | `1` | Minimum post count per student. |
+| `search` | `string` | `null` | Case-insensitive partial match on `student_id` (`ILIKE` with SQL wildcards `\`, `%`, `_` escaped). |
+| `sort_by` | `total_posts \| last_updated \| student_id \| avg_distress` | `total_posts` | Primary sort field (deterministic tie-breaker on `student_id ASC`). |
+| `sort_order` | `asc \| desc` | `desc` | Sort direction. |
+| `limit` | `int (1–500)` | `50` | Number of students per page. |
+| `offset` | `int (>= 0)` | `0` | Pagination offset. |
+| `include_timeline` | `boolean` | `false` | When `true`, includes the full `timeline` array for each item. |
 
-**Ejemplo:**
+**Example:**
 `GET /api/students?course_type=Medicine&status=risk&min_posts=2&sort_by=avg_distress&sort_order=desc&limit=10&offset=0`
 
-**Respuesta `200 OK` (`PaginatedStudentsResponse`):**
+**Response `200 OK` (`PaginatedStudentsResponse`):**
 ```json
 {
   "total_matching": 142,
@@ -155,10 +155,10 @@ Devuelve la tabla paginada de estudiantes y el conteo total de coincidencias (`t
 
 ## 5. `GET /api/students/{student_id}`
 
-Recupera el expediente completo de un estudiante, incluyendo sus tres dimensiones, `radar_chart_data` y todo el historial cronológico `timeline`. Normaliza el parámetro con `strip().upper()`.
+Fetches a single student's full profile, including all three dimensions, `radar_chart_data`, and the complete chronological `timeline`. Normalizes `student_id` via `strip().upper()`.
 
-- **Respuesta `200 OK` (`StudentDetailResponse`):** Objeto completo del estudiante con `timeline`.
-- **Respuesta `404 Not Found`:**
+- **Response `200 OK` (`StudentDetailResponse`):** Complete student object including `timeline`.
+- **Response `404 Not Found`:**
 ```json
 {
   "detail": "Student not found"
@@ -167,8 +167,8 @@ Recupera el expediente completo de un estudiante, incluyendo sus tres dimensione
 
 ---
 
-## Documentación Relacionada
+## Related Documentation
 
-- [Arquitectura del Sistema](architecture.md)
-- [Esquema de Base de Datos](database.md)
-- [Guía de Despliegue y Desarrollo](deployment-and-dev.md)
+- [System Architecture](architecture.md)
+- [Database Schema](database.md)
+- [Deployment & Development Guide](deployment-and-dev.md)

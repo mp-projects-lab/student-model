@@ -1,33 +1,33 @@
-# Esquema de Base de Datos y Diseño Híbrido (PostgreSQL + JSONB)
+# Database Schema and Hybrid Design (PostgreSQL + JSONB)
 
-[← Volver al README principal](../README.md)
+[← Back to main README](../README.md)
 
-La persistencia del sistema reside en **PostgreSQL 15** (`postgres:15-alpine`) utilizando un **diseño híbrido Relacional + `JSONB`** centrado en una única tabla principal: `student_profiles` (definida en [`backend/models.py`](../backend/models.py)).
+The system's persistence layer runs on **PostgreSQL 15** (`postgres:15-alpine`) using a **hybrid Relational + `JSONB` design** centered on a single primary table: `student_profiles` (defined in [`backend/models.py`](../backend/models.py)).
 
 ---
 
-## 1. Esquema Físico en PostgreSQL
+## 1. Physical Schema in PostgreSQL
 
-![Esquema físico de la tabla student_profiles](../backend/docs/images/schema_db_1.png)
+![Physical schema of the student_profiles table](../backend/docs/images/schema_db_1.png)
 
-| Columna | Tipo PostgreSQL | Índice / Restricción | Propósito |
+| Column | PostgreSQL Type | Index / Constraint | Purpose |
 | :--- | :--- | :--- | :--- |
-| `student_id` | `varchar` | `PRIMARY KEY` (B-Tree único) | Identificador único del estudiante (`forum_uid` normalizado). |
-| `course_type` | `varchar` | `INDEX`, `NOT NULL` | Área del curso: `Education`, `Medicine` o `Humanities`. |
-| `last_updated` | `varchar` | `NOT NULL` | Fecha ISO-8601 de la publicación más reciente del estudiante. |
-| `high_distress_flag` | `bool` | `INDEX`, `NOT NULL` | Bandera booleana de alerta rápida (`true` cuando `avg_distress_pct >= 30.0`). |
-| `total_posts` | `int4` | `INDEX`, `NOT NULL` | Cantidad total de publicaciones limpias (clave para filtrar y ordenar por actividad). |
-| `radar_chart_data` | `jsonb` | `NOT NULL` | Arreglo con los 4 ejes normalizados (0–100%). Se conserva en la tabla por compatibilidad de esquema y contratos API (en la interfaz actual el perfil se visualiza con barras horizontales y comparativas contra el curso en lugar de gráfica de radar). |
-| `dimensions` | `jsonb` | `NOT NULL` | Objeto con las métricas agregadas de las dimensiones `behavioral`, `affective` y `cognitive`. |
-| `timeline` | `jsonb` | `NOT NULL` | Historial cronológico publicación por publicación con texto completo y predicciones NLP. |
+| `student_id` | `varchar` | `PRIMARY KEY` (unique B-Tree) | Unique student identifier (normalized `forum_uid`). |
+| `course_type` | `varchar` | `INDEX`, `NOT NULL` | Course domain: `Education`, `Medicine`, or `Humanities`. |
+| `last_updated` | `varchar` | `NOT NULL` | ISO-8601 timestamp of the student's most recent post. |
+| `high_distress_flag` | `bool` | `INDEX`, `NOT NULL` | Fast alert flag (`true` when `avg_distress_pct >= 30.0`). |
+| `total_posts` | `int4` | `INDEX`, `NOT NULL` | Total number of cleaned posts (used for activity filtering and sorting). |
+| `radar_chart_data` | `jsonb` | `NOT NULL` | Array of 4 normalized axes (0–100%). Retained in the table for schema and API compatibility (the current UI renders horizontal bars and group comparisons instead of a radar chart). |
+| `dimensions` | `jsonb` | `NOT NULL` | Aggregated metrics for the `behavioral`, `affective`, and `cognitive` dimensions. |
+| `timeline` | `jsonb` | `NOT NULL` | Chronological post-by-post history with full cleaned text and NLP predictions. |
 
 ---
 
-## 2. Estructura Lógica de las Columnas `JSONB`
+## 2. Logical Structure of `JSONB` Columns
 
 ### `radar_chart_data`
 
-Lista de 4 métricas en escala `0–100` almacenada en PostgreSQL por compatibilidad del modelo (`backend/models.py` y `backend/schemas.py`). En la versión actual del frontend ya no se renderiza un gráfico tipo radar/araña: los promedios de curso (`radar_avg` y `course_radars`) se muestran como barras horizontales y comparativas por grupo, mientras que las métricas individuales del alumno se leen desde `dimensions`.
+Array of 4 metrics on a `0–100` scale stored in PostgreSQL for model and API compatibility (`backend/models.py` and `backend/schemas.py`). The current frontend no longer renders a radar/spider chart: course averages (`radar_avg` and `course_radars`) are displayed as horizontal bars and group-delta comparisons, while individual student values are read from `dimensions`.
 
 ```json
 [
@@ -40,7 +40,7 @@ Lista de 4 métricas en escala `0–100` almacenada en PostgreSQL por compatibil
 
 ### `dimensions`
 
-Agrupa las tres dimensiones del modelo estudiantil:
+Groups the three analytical dimensions of the student model:
 
 ```json
 {
@@ -69,7 +69,7 @@ Agrupa las tres dimensiones del modelo estudiantil:
 
 ### `timeline`
 
-Arreglo ordenado cronológicamente por `created_at` con cada publicación del estudiante:
+Chronologically ordered array (by `created_at`) containing every cleaned post written by the student:
 
 ```json
 [
@@ -80,25 +80,25 @@ Arreglo ordenado cronológicamente por `created_at` con cada publicación del es
     "distress_pct": 42.15,
     "cognitive_intent": "Triggering (Questioning)",
     "intent_score_pct": 78.9,
-    "text_preview": "Texto completo limpio de la publicación en el foro..."
+    "text_preview": "Full cleaned text of the forum post..."
   }
 ]
 ```
 
 ---
 
-## 3. Justificación del Diseño Híbrido
+## 3. Rationale for the Hybrid Design
 
-Al modelar la base de datos existían dos alternativas: normalizar en 5 o 6 tablas (`students`, `posts`, `behavioral_metrics`, `affective_metrics`, `cognitive_metrics`) o explotar el soporte nativo `JSONB` de PostgreSQL junto con columnas escalares indexadas. Se eligió el **enfoque híbrido** por cuatro razones técnicas:
+Two modeling options were considered: fully normalizing across 5–6 tables (`students`, `posts`, `behavioral_metrics`, `affective_metrics`, `cognitive_metrics`) or leveraging PostgreSQL's native `JSONB` alongside indexed scalar columns. The **hybrid approach** was selected for four practical reasons:
 
-1. **Filtros y ordenamientos frecuentes respaldados por índices B-Tree:**
-   Las consultas más repetidas en el panel —filtrar por curso (`course_type`), buscar por alumno (`student_id`), consultar alertas (`high_distress_flag`) y filtrar/ordenar por actividad (`total_posts`)— operan sobre columnas escalares indexadas con rendimiento predecible.
-2. **Lectura del expediente sin `JOIN`s costosos:**
-   El patrón de uso es **escritura por lotes (batch)** seguida de **lectura intensiva** desde el dashboard. Mantener `dimensions`, `radar_chart_data` y `timeline` en la misma fila permite devolver la ficha completa de un estudiante en una sola consulta por llave primaria.
-3. **Listado paginado ligero mediante carga diferida (`defer`):**
-   `timeline` puede contener decenas de publicaciones completas en los estudiantes más activos. En `GET /api/students`, el backend aplica `defer(StudentProfile.timeline)` cuando `include_timeline=false` (valor por defecto), evitando que PostgreSQL lea y serialice ese campo hasta que el usuario abre el modal individual (`GET /api/students/{student_id}`).
-4. **Agregaciones SQL directas sobre campos anidados:**
-   PostgreSQL permite extraer y convertir atributos `JSONB` directamente en consultas agregadas (`AVG`, `SUM`, `COUNT FILTER`, `GROUP BY`) sin cargar los 10,924 registros en memoria Python. En `backend/main.py` se definen expresiones reutilizables como:
+1. **Frequent filters and sorts are backed by B-Tree indexes:**
+   The most common dashboard operations—filtering by course (`course_type`), searching by student (`student_id`), querying alerts (`high_distress_flag`), and filtering/sorting by activity (`total_posts`)—run on indexed scalar columns with predictable performance.
+2. **Full student records without expensive `JOIN`s:**
+   The workload is **batch-write, read-heavy**. Keeping `dimensions`, `radar_chart_data`, and `timeline` on the same row lets the API return a complete student profile in a single primary-key lookup.
+3. **Lightweight paginated listings via deferred loading (`defer`):**
+   `timeline` can grow large for highly active students. In `GET /api/students`, the backend applies `defer(StudentProfile.timeline)` whenever `include_timeline=false` (the default), preventing PostgreSQL from reading or transferring that payload until the instructor opens a specific student (`GET /api/students/{student_id}`).
+4. **Direct SQL aggregations over nested fields:**
+   PostgreSQL extracts and casts nested `JSONB` attributes directly inside SQL aggregations (`AVG`, `SUM`, `COUNT FILTER`, `GROUP BY`) without loading all 10,924 rows into Python memory. `backend/main.py` defines reusable expressions such as:
    - `dimensions["affective"]["avg_distress_pct"].astext` -> `Float`
    - `dimensions["behavioral"]["engagement_score_pct"].astext` -> `Float`
    - `dimensions["cognitive"]["cognitive_mastery_pct"].astext` -> `Float`
@@ -107,21 +107,21 @@ Al modelar la base de datos existían dos alternativas: normalizar en 5 o 6 tabl
 
 ---
 
-## 4. Ciclo de Inicialización y Volcado Automático (`seed_database`)
+## 4. Initialization and Automatic Seeding (`seed_database`)
 
-Al arrancar `api-backend`, `seed_database()` (en `backend/main.py`) gestiona la inicialización idempotente de PostgreSQL:
+When `api-backend` boots, `seed_database()` (in `backend/main.py`) handles idempotent PostgreSQL initialization:
 
-1. Ejecuta `Base.metadata.create_all(bind=engine)` para asegurar la existencia de `student_profiles`.
-2. Si la tabla está vacía, lee `student_profiles.json` y realiza una inserción masiva (`db.bulk_save_objects`) dentro de una transacción con `rollback` en caso de error.
-3. Si la tabla ya contiene registros, inspecciona una muestra para verificar dos condiciones:
-   - Que `primary_intent` pertenezca a la taxonomía vigente de **Community of Inquiry (CoI)**.
-   - Que los textos en `timeline` no correspondan a versiones heredadas truncadas a 140 caracteres (`...`).
-4. Si detecta que el JSON en disco está más actualizado que la base de datos, limpia la tabla y recarga automáticamente los perfiles actualizados; de lo contrario, omite el volcado para agilizar el arranque.
+1. Calls `Base.metadata.create_all(bind=engine)` to ensure `student_profiles` exists.
+2. If the table is empty, reads `student_profiles.json` and bulk-inserts all rows (`db.bulk_save_objects`) inside a transaction with automatic `rollback` on error.
+3. If the table already contains rows, inspects a sample to verify two things:
+   - `primary_intent` uses the current **Community of Inquiry (CoI)** taxonomy.
+   - `timeline` entries are not legacy 140-character truncated previews ending in `...`.
+4. If the JSON file on disk has upgraded CoI labels or full post texts, the function clears and re-seeds the table automatically; otherwise, it skips seeding for fast startup.
 
 ---
 
-## Documentación Relacionada
+## Related Documentation
 
-- [Arquitectura del Sistema](architecture.md)
-- [Pipeline NLP y Generación de Perfiles](nlp-pipeline.md)
-- [Referencia de la API REST](api-reference.md)
+- [System Architecture](architecture.md)
+- [NLP Pipeline & Profile Generation](nlp-pipeline.md)
+- [REST API Reference](api-reference.md)

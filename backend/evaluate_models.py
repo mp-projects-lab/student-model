@@ -152,12 +152,12 @@ def evaluate_affective(df: pd.DataFrame) -> dict:
         gt_confusion=("Confusion(1-7)", "mean"),
     )
     students["tier"] = np.where(
-        students["avg_distress"] >= 30.0, "Prioritario (>=30%)",
-        np.where(students["avg_distress"] >= 15.0, "Atencion (15-29.9%)", "Estable (<15%)"),
+        students["avg_distress"] >= 30.0, "Priority (>=30%)",
+        np.where(students["avg_distress"] >= 15.0, "Caution (15-29.9%)", "Stable (<15%)"),
     )
 
     tiers = []
-    for label in ["Estable (<15%)", "Atencion (15-29.9%)", "Prioritario (>=30%)"]:
+    for label in ["Stable (<15%)", "Caution (15-29.9%)", "Priority (>=30%)"]:
         g = students[students["tier"] == label]
         tiers.append({
             "tier": label,
@@ -230,45 +230,45 @@ def build_report(results: dict) -> str:
         for t in tiers
     )
 
-    return f"""# Reporte de Validacion de Modelos NLP — Student Model
+    return f"""# NLP Model Validation Report — Student Model
 
-> Generado el `{results['generated_at']}` por `backend/evaluate_models.py` (solo lectura).
+> Generated on `{results['generated_at']}` by `backend/evaluate_models.py` (read-only).
 
-## 1. Trazabilidad y Validez de la Evaluacion
-- **Dataset de referencia:** `stanfordMOOCForumPostsSet.xlsx` (`{m['raw_posts']:,}` posts originales -> `{m['evaluated_posts']:,}` posts limpios de `{m['unique_students']:,}` estudiantes).
-- **Integridad:** Alineacion exacta 1-a-1 verificada (`{m['exact_1to1_alignment']}`), **0 nulos** en etiquetas humanas y **cero fuga de datos** (los modelos solo procesaron texto, nunca las columnas anotadas por humanos).
+## 1. Traceability and Evaluation Validity
+- **Reference dataset:** `stanfordMOOCForumPostsSet.xlsx` (`{m['raw_posts']:,}` raw posts -> `{m['evaluated_posts']:,}` cleaned posts from `{m['unique_students']:,}` students).
+- **Integrity:** Exact 1-to-1 alignment verified (`{m['exact_1to1_alignment']}`), **0 nulls** in human ground-truth labels, and **zero data leakage** (models only processed raw post text and never saw human-annotated columns).
 
-## 2. Modelo Afectivo (`SamLowe/roberta-base-go_emotions`)
+## 2. Affective Model (`SamLowe/roberta-base-go_emotions`)
 
-| Prueba | $N$ | Exactitud | Precision | Recall | Especificidad | Tasa Falsa Alarma | F1 | Cohen's $\\kappa$ |
+| Test | $N$ | Accuracy | Precision | Recall | Specificity | False Alarm Rate | F1 | Cohen's $\\kappa$ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Polaridad emocional (Pos vs Neg en `Sent<=3` vs `>=5`) | {pol['n']:,} | **{pol['accuracy_pct']:.1f}%** | {pol['precision_pct']:.1f}% | {pol['recall_pct']:.1f}% | {pol['specificity_pct']:.1f}% | {pol['false_alarm_rate_pct']:.1f}% | {pol['f1']:.3f} | **{pol['kappa']:.3f}** |
-| Umbral de alerta dashboard (`distress_pct >= 30%`) | {thr['n']:,} | **{thr['accuracy_pct']:.1f}%** | **{thr['precision_pct']:.1f}%** | {thr['recall_pct']:.1f}% | **{thr['specificity_pct']:.1f}%** | **{thr['false_alarm_rate_pct']:.1f}%** | {thr['f1']:.3f} | {thr['kappa']:.3f} |
+| Emotional polarity (Pos vs Neg on `Sent<=3` vs `>=5`) | {pol['n']:,} | **{pol['accuracy_pct']:.1f}%** | {pol['precision_pct']:.1f}% | {pol['recall_pct']:.1f}% | {pol['specificity_pct']:.1f}% | {pol['false_alarm_rate_pct']:.1f}% | {pol['f1']:.3f} | **{pol['kappa']:.3f}** |
+| Dashboard alert threshold (`distress_pct >= 30%`) | {thr['n']:,} | **{thr['accuracy_pct']:.1f}%** | **{thr['precision_pct']:.1f}%** | {thr['recall_pct']:.1f}% | **{thr['specificity_pct']:.1f}%** | **{thr['false_alarm_rate_pct']:.1f}%** | {thr['f1']:.3f} | {thr['kappa']:.3f} |
 
-### Validacion por Nivel de Riesgo a Nivel Estudiante ($N = {m['unique_students']:,}$)
+### Student-Level Risk Tier Validation ($N = {m['unique_students']:,}$)
 
-| Nivel Dashboard | Estudiantes | `Sentiment` medio | `Confusion` media | % Sent. Bajo (<=3.5) | % Conf. Alta (>=4.5) |
+| Dashboard Tier | Students | Mean `Sentiment` | Mean `Confusion` | % Low Sent. (<=3.5) | % High Conf. (>=4.5) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 {tier_rows}
 
-> Los estudiantes en **Prioritario** presentan **{sent_ratio}x** mas malestar real y **{conf_ratio}x** mas confusion alta que los **Estables**.
+> Students in **Priority** show **{sent_ratio}x** higher real low-sentiment rate and **{conf_ratio}x** higher high-confusion rate than **Stable** students.
 
-## 3. Modelo Cognitivo (`MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`, CoI Zero-Shot)
+## 3. Cognitive Model (`MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`, CoI Zero-Shot)
 
-> **Alcance metodologico:** Stanford no etiqueta directamente la taxonomia CoI; `Question(1/0)` y `Opinion(1/0)` se usan como *proxies* humanos verificables.
+> **Methodological scope:** Stanford does not directly annotate the CoI taxonomy; `Question(1/0)` and `Opinion(1/0)` are used as verifiable human *proxies*.
 
-| Prueba (Proxy Humano) | $N$ | TP / FP / FN / TN | Precision | Recall | F1 |
+| Test (Human Proxy) | $N$ | TP / FP / FN / TN | Precision | Recall | F1 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `Triggering (Questioning)` vs `Question(1/0)` | {trig['n']:,} | {trig['tp']:,} / {trig['fp']:,} / {trig['fn']:,} / {trig['tn']:,} | {trig['precision_pct']:.1f}% | **{trig['recall_pct']:.1f}%** | {trig['f1']:.3f} |
 | `Exploration (Discussion)` vs `Opinion(1/0)` | {expl['n']:,} | {expl['tp']:,} / {expl['fp']:,} / {expl['fn']:,} / {expl['tn']:,} | **{expl['precision_pct']:.1f}%** | {expl['recall_pct']:.1f}% | {expl['f1']:.3f} |
 
-### Calibracion de Confianza en `Triggering (Questioning)`
+### Confidence Calibration on `Triggering (Questioning)`
 
-| Confianza DeBERTa (`intent_score_pct`) | Posts en `Triggering` | % Preguntas Humanas Reales (`Question=1`) |
+| DeBERTa Confidence (`intent_score_pct`) | Posts in `Triggering` | % Real Human Questions (`Question=1`) |
 | :--- | :---: | :---: |
 {cal_rows}
 
-> **Limitacion documentada:** En confianza baja (`<=55%`), el modelo *zero-shot* sobrepredice `Triggering` (precision global `{trig['precision_pct']:.1f}%`), mientras que en confianza alta (`>85%`) alcanza **{cal[-1]['real_question_pct']:.1f}%** de preguntas reales.
+> **Documented limitation:** At low confidence (`<=55%`), the *zero-shot* model over-predicts `Triggering` (overall precision `{trig['precision_pct']:.1f}%`), whereas at high confidence (`>85%`) it reaches **{cal[-1]['real_question_pct']:.1f}%** real human questions.
 """
 
 

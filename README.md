@@ -1,133 +1,133 @@
 # Student Model — Learning Analytics Dashboard
 
-Plataforma de analítica de aprendizaje desarrollada como proyecto de **residencia profesional y titulación universitaria**. Transforma publicaciones de foros educativos en perfiles multidimensionales de estudiantes (**conductual**, **afectivo** y **cognitivo**) para ayudar a docentes y tutores a detectar tempranamente señales de frustración, confusión o rezago.
+A learning analytics platform built as a **university capstone and professional internship project**. It transforms educational forum posts into multidimensional student profiles (**behavioral**, **affective**, and **cognitive**) to help instructors and tutors detect early signs of frustration, confusion, or disengagement.
 
-Procesa el dataset _Stanford MOOC Forum Posts_ (**28,682 publicaciones** limpias de **10,924 estudiantes** en cursos de _Education_, _Humanities_ y _Medicine_) mediante modelos preentrenados de NLP (RoBERTa y DeBERTa-v3) y presenta los resultados en un panel interactivo conectado a FastAPI y PostgreSQL.
+The platform processes the [Stanford MOOCPosts Dataset](https://web.archive.org/web/20220908024430/https://datastage.stanford.edu/StanfordMoocPosts/) (**28,682 cleaned posts** from **10,924 students** across 11 Stanford online courses in _Education_, _Humanities_, and _Medicine_) using pretrained NLP models (RoBERTa and DeBERTa-v3) and exposes the results in an interactive dashboard connected to FastAPI and PostgreSQL.
 
-![Vista previa del dashboard Student Model](docs/images/preview.png)
+![Student Model dashboard preview](docs/images/preview.png)
 
 ---
 
-## Stack Tecnológico
+## Tech Stack
 
-| Capa | Tecnologías principales |
+| Layer | Core Technologies |
 | :--- | :--- |
-| **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide React, gráficos SVG propios, `pnpm` |
+| **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide React, custom SVG charts, `pnpm` |
 | **Backend** | Python 3.10, FastAPI, Uvicorn, SQLAlchemy 2.0, Pydantic v2, `psycopg2-binary` |
-| **Base de Datos** | PostgreSQL 15 (`postgres:15-alpine`) con esquema híbrido Relacional + `JSONB` |
-| **Pipeline NLP y Datos** | PyTorch (CUDA / MPS / CPU), Hugging Face `transformers` (RoBERTa GoEmotions + DeBERTa-v3 CoI), `pandas`, `openpyxl` |
-| **Infraestructura** | Docker y Docker Compose (3 servicios orquestados) |
+| **Database** | PostgreSQL 15 (`postgres:15-alpine`) with a hybrid Relational + `JSONB` schema |
+| **NLP & Data Pipeline** | PyTorch (CUDA / MPS / CPU), Hugging Face `transformers` (RoBERTa GoEmotions + DeBERTa-v3 CoI), `pandas`, `openpyxl` |
+| **Infrastructure** | Docker and Docker Compose (3 orchestrated services) |
 
-> Para profundizar en el flujo de datos, componentes y modelos NLP, consulta [Arquitectura del Sistema](docs/architecture.md) y [Pipeline NLP y Modelos](docs/nlp-pipeline.md).
+> To dive deeper into the data flow, components, and NLP models, see [System Architecture](docs/architecture.md) and [NLP Pipeline & Models](docs/nlp-pipeline.md).
 
 ---
 
-## Estructura del Proyecto
+## Project Structure
 
 ```text
 student-model/
-├── README.md                       # Resumen ejecutivo del proyecto
-├── docker-compose.yml              # Orquestación de PostgreSQL, FastAPI y Vite
-├── docs/                           # Documentación técnica detallada
-│   ├── architecture.md             # Arquitectura, flujo de datos y stack a fondo
-│   ├── database.md                 # Diseño híbrido PostgreSQL + JSONB y seed
-│   ├── nlp-pipeline.md             # Modelos NLP, marco CoI, fórmulas y validación
-│   ├── api-reference.md            # Endpoints, parámetros y esquemas de la API
-│   ├── deployment-and-dev.md       # Despliegue Docker, desarrollo local y pipeline
-│   └── images/                     # Capturas de pantalla del proyecto
+├── README.md                       # Executive project overview
+├── docker-compose.yml              # PostgreSQL, FastAPI, and Vite orchestration
+├── docs/                           # Detailed technical documentation
+│   ├── architecture.md             # End-to-end architecture, data flow, and stack
+│   ├── database.md                 # Hybrid PostgreSQL + JSONB design and seeding
+│   ├── nlp-pipeline.md             # NLP models, CoI framework, formulas, and validation
+│   ├── api-reference.md            # Endpoints, parameters, and response schemas
+│   ├── deployment-and-dev.md       # Docker deployment, local dev, and pipeline execution
+│   └── images/                     # Project screenshots
 ├── backend/
-│   ├── Dockerfile                  # Imagen Python 3.10 + Uvicorn
-│   ├── main.py                     # API FastAPI y volcado inicial (seed_database)
-│   ├── database.py                 # Motor y sesiones SQLAlchemy 2.0
-│   ├── models.py                   # Modelo ORM StudentProfile (Relacional + JSONB)
-│   ├── schemas.py                  # Contratos Pydantic v2
-│   ├── pipeline.py                 # Pipeline NLP offline (RoBERTa + DeBERTa-v3)
-│   ├── evaluate_models.py          # Script de validación contra etiquetas humanas
-│   ├── student_profiles.json       # 10,924 perfiles precalculados para poblar la BD
-│   └── docs/                       # Diagramas de BD y reporte de evaluación NLP
+│   ├── Dockerfile                  # Python 3.10 + Uvicorn image
+│   ├── main.py                     # FastAPI API and automatic seeding (seed_database)
+│   ├── database.py                 # SQLAlchemy 2.0 engine and session management
+│   ├── models.py                   # StudentProfile ORM model (Relational + JSONB)
+│   ├── schemas.py                  # Pydantic v2 contracts
+│   ├── pipeline.py                 # Offline NLP pipeline (RoBERTa + DeBERTa-v3)
+│   ├── evaluate_models.py          # Validation script against human ground-truth labels
+│   ├── student_profiles.json       # 10,924 precomputed profiles ready to seed the DB
+│   └── docs/                       # DB schema diagram and NLP evaluation report
 └── frontend/
-    ├── Dockerfile                  # Imagen Node 20 + pnpm
+    ├── Dockerfile                  # Node 20 + pnpm image
     └── src/
-        ├── components/             # KPIs, filtros, tabla paginada, modales y TimelineChart
-        ├── hooks/                  # Hooks de consumo de API y debounce
-        ├── services/               # Cliente HTTP hacia FastAPI
-        ├── types/                  # Tipos TypeScript sincronizados con la API
-        └── utils/                  # Etiquetas en español, umbrales y lógica pedagógica
+        ├── components/             # KPIs, filters, paginated table, modals, and TimelineChart
+        ├── hooks/                  # API data-fetching hooks and debounce
+        ├── services/               # FastAPI HTTP client
+        ├── types/                  # TypeScript types synchronized with the API
+        └── utils/                  # Labels, thresholds, and pedagogical logic
 ```
 
 ---
 
-## Esquema de Base de Datos
+## Database Schema
 
-La base de datos opera en **PostgreSQL 15** con un **diseño híbrido (Relacional + `JSONB`)** centrado en la tabla `student_profiles`: columnas escalares indexadas (`student_id`, `course_type`, `high_distress_flag`, `total_posts`) para filtros y ordenamientos rápidos, combinadas con columnas `JSONB` (`radar_chart_data`, `dimensions`, `timeline`) para servir expedientes completos sin `JOIN`s costosos.
+The database runs on **PostgreSQL 15** using a **hybrid design (Relational + `JSONB`)** centered on the `student_profiles` table: indexed scalar columns (`student_id`, `course_type`, `high_distress_flag`, `total_posts`) power fast filtering and sorting, while `JSONB` columns (`radar_chart_data`, `dimensions`, `timeline`) store nested profile data so full student records can be served without expensive `JOIN`s.
 
-![Esquema físico de la tabla student_profiles](backend/docs/images/schema_db_1.png)
+![Physical schema of the student_profiles table](backend/docs/images/schema_db_1.png)
 
-> Para ver el diccionario completo de columnas, ejemplos JSON, decisiones de diseño y el mecanismo de `seed_database()`, consulta [Esquema de Base de Datos](docs/database.md).
+> For the full column dictionary, JSON examples, architectural rationale, and `seed_database()` behavior, see [Database Schema](docs/database.md).
 
 ---
 
-## Inicio Rápido
+## Quick Start
 
-### Requisitos previos
+### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) y **Docker Compose** instalados.
+- [Docker](https://docs.docker.com/get-docker/) and **Docker Compose** installed.
 
-### 1. Clonar el repositorio
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/mp-projects-lab/student-model.git
 cd student-model
 ```
 
-### 2. Levantar el proyecto con Docker
+### 2. Run the project with Docker
 
 ```bash
-# Construir imágenes y levantar PostgreSQL, FastAPI y React
+# Build images and start PostgreSQL, FastAPI, and React
 docker compose up --build
 
-# O en segundo plano
+# Or run in detached mode
 docker compose up --build -d
 ```
 
-Al iniciar, el backend crea la tabla `student_profiles` y carga automáticamente los **10,924 perfiles** precalculados desde `backend/student_profiles.json`.
+On startup, the backend automatically creates the `student_profiles` table and seeds all **10,924 precomputed profiles** from `backend/student_profiles.json`.
 
 - **Dashboard (Frontend):** http://localhost:5173
-- **API Backend:** http://localhost:8000
-- **Documentación API (Swagger):** http://localhost:8000/docs
+- **Backend API:** http://localhost:8000
+- **Interactive API Docs (Swagger):** http://localhost:8000/docs
 
-Comandos básicos de control:
+Basic lifecycle commands:
 
 ```bash
-# Detener servicios conservando los datos de PostgreSQL
+# Stop containers while preserving PostgreSQL data
 docker compose down
 
-# Detener servicios y reiniciar PostgreSQL desde cero
+# Stop containers and wipe the PostgreSQL volume for a fresh seed
 docker compose down -v
 ```
 
-### 3. (Opcional) Ejecutar el pipeline NLP
+### 3. (Optional) Re-run the NLP pipeline
 
-No es necesario para correr la aplicación porque los perfiles ya vienen precalculados. Si deseas regenerar `student_profiles.json` desde el dataset original (requiere `torch`, `transformers`, `tqdm`, `pandas` y `openpyxl` en tu entorno local):
+You do not need to run the pipeline to use the app, as student profiles come precomputed. If you want to regenerate `student_profiles.json` from the raw dataset (requires `torch`, `transformers`, `tqdm`, `pandas`, and `openpyxl` installed locally):
 
 ```bash
 cd backend
 python pipeline.py
 ```
 
-> Para instrucciones detalladas de entorno virtual, pruebas parciales (`MAX_ROWS`), desarrollo local sin Docker y ejecución de `evaluate_models.py`, consulta [Guía de Despliegue y Desarrollo](docs/deployment-and-dev.md).
+> For virtual environment setup, partial test runs (`MAX_ROWS`), local development without Docker, and running `evaluate_models.py`, see [Deployment & Development Guide](docs/deployment-and-dev.md).
 
 ---
 
-## Documentación Detallada
+## Detailed Documentation
 
-Para profundizar en cualquier componente del sistema, consulta la carpeta `docs/`:
+To explore any part of the system in depth, check the `docs/` directory:
 
-| Documento | Contenido |
+| Document | Contents |
 | :--- | :--- |
-| [Arquitectura del Sistema](docs/architecture.md) | Flujo de datos end-to-end, stack detallado y estructura interna de frontend y backend. |
-| [Esquema de Base de Datos](docs/database.md) | Diccionario de columnas, estructura `JSONB`, justificación del diseño híbrido y volcado automático. |
-| [Pipeline NLP y Marco Pedagógico](docs/nlp-pipeline.md) | Etapas del pipeline, modelos RoBERTa y DeBERTa-v3, taxonomía CoI, fórmula conductual y resumen de validación. |
-| [Referencia de la API REST](docs/api-reference.md) | Endpoints, parámetros de consulta, ejemplos de respuesta y manejo de errores. |
-| [Despliegue y Desarrollo](docs/deployment-and-dev.md) | Configuración de Docker, variables de entorno, desarrollo local y re-ejecución del pipeline/evaluación. |
-| [Reporte de Validación NLP](backend/docs/model_evaluation_report.md) | Métricas completas generadas por `evaluate_models.py` contra etiquetas humanas de Stanford. |
+| [System Architecture](docs/architecture.md) | End-to-end data flow, full tech stack, and internal frontend/backend architecture. |
+| [Database Schema](docs/database.md) | Column dictionary, `JSONB` structure, hybrid design rationale, and automatic seeding. |
+| [NLP Pipeline & Pedagogical Framework](docs/nlp-pipeline.md) | Pipeline stages, RoBERTa and DeBERTa-v3 models, CoI taxonomy, behavioral formula, and validation summary. |
+| [REST API Reference](docs/api-reference.md) | Endpoints, query parameters, response examples, and error handling. |
+| [Deployment & Development](docs/deployment-and-dev.md) | Docker configuration, environment variables, local development, and pipeline/evaluation execution. |
+| [NLP Model Evaluation Report](backend/docs/model_evaluation_report.md) | Full validation metrics generated by `evaluate_models.py` against Stanford human annotations. |

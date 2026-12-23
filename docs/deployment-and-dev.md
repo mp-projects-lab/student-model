@@ -1,109 +1,109 @@
-# Guía de Despliegue (Docker), Desarrollo Local y Ejecución del Pipeline
+# Deployment (Docker), Local Development, and Pipeline Execution Guide
 
-[← Volver al README principal](../README.md)
+[← Back to main README](../README.md)
 
-Esta guía amplía las instrucciones de puesta en marcha del proyecto con Docker Compose, desarrollo local fuera de contenedores y re-ejecución del pipeline NLP y su script de evaluación.
+This guide expands on running the application with Docker Compose, developing locally outside containers, and re-running both the NLP pipeline and the model evaluation script.
 
 ---
 
-## 1. Requisitos Previos
+## 1. Prerequisites
 
-- **Para correr la aplicación completa (recomendado):** [Docker](https://docs.docker.com/get-docker/) y **Docker Compose** (en macOS y Windows basta con abrir Docker Desktop).
-- **Solo si deseas desarrollo sin Docker o re-ejecutar el pipeline NLP:**
+- **To run the full application (recommended):** [Docker](https://docs.docker.com/get-docker/) and **Docker Compose** (on macOS and Windows, simply start Docker Desktop).
+- **Only for non-Docker development or re-running the NLP pipeline:**
   - Python `3.10+`
-  - Node.js `20+` y `pnpm`
-  - Opcional para acelerar `pipeline.py`: GPU NVIDIA con CUDA o equipo Apple Silicon (MPS).
+  - Node.js `20+` and `pnpm`
+  - Optional to accelerate `pipeline.py`: NVIDIA CUDA GPU or Apple Silicon (MPS).
 
 ---
 
-## 2. Despliegue con Docker Compose
+## 2. Docker Compose Deployment
 
-El archivo [`docker-compose.yml`](../docker-compose.yml) orquesta tres servicios con *hot-reload* montado sobre el código local:
+[`docker-compose.yml`](../docker-compose.yml) orchestrates three services with live-reloading volumes mounted to your local code:
 
-| Servicio | Imagen / Build | Puerto | Descripción |
+| Service | Image / Build | Port | Description |
 | :--- | :--- | :---: | :--- |
-| `db` | `postgres:15-alpine` | `5432` | Base de datos PostgreSQL con volumen persistente `db_data` y `healthcheck` (`pg_isready`). |
-| `api-backend` | `./backend/Dockerfile` (`python:3.10-slim`) | `8000` | API FastAPI + Uvicorn (`--reload`). Espera a que `db` pase su `healthcheck` y ejecuta `seed_database()`. |
-| `ui-frontend` | `./frontend/Dockerfile` (`node:20-alpine` + `pnpm`) | `5173` | Servidor Vite conectado a la API en `http://localhost:8000`. |
+| `db` | `postgres:15-alpine` | `5432` | PostgreSQL database with persistent volume `db_data` and `pg_isready` healthcheck. |
+| `api-backend` | `./backend/Dockerfile` (`python:3.10-slim`) | `8000` | FastAPI + Uvicorn (`--reload`). Waits for `db` to be healthy and executes `seed_database()`. |
+| `ui-frontend` | `./frontend/Dockerfile` (`node:20-alpine` + `pnpm`) | `5173` | Vite dev server connected to the API at `http://localhost:8000`. |
 
-### Ciclo de arranque automático
+### Automatic Startup Sequence
 
-1. `db` inicia PostgreSQL (`mydatabase`, usuario `myuser`, contraseña `mypassword`) y valida disponibilidad con `pg_isready`.
-2. `api-backend` arranca solo cuando `db` reporta `service_healthy`. Al iniciar, crea la tabla `student_profiles` si no existe y carga los **10,924 perfiles** precalculados desde `backend/student_profiles.json`.
-3. `ui-frontend` levanta Vite en `http://localhost:5173`.
+1. `db` initializes PostgreSQL (`mydatabase`, user `myuser`, password `mypassword`) and validates readiness via `pg_isready`.
+2. `api-backend` starts once `db` reports `service_healthy`, creates the `student_profiles` table if missing, and loads all **10,924 precomputed profiles** from `backend/student_profiles.json`.
+3. `ui-frontend` serves the React dashboard on `http://localhost:5173`.
 
-### URLs disponibles al levantar
+### Local URLs
 
 - **Dashboard (Frontend):** http://localhost:5173
-- **API Backend:** http://localhost:8000
-- **Documentación Swagger / OpenAPI:** http://localhost:8000/docs
+- **Backend API:** http://localhost:8000
+- **Interactive Swagger / OpenAPI Docs:** http://localhost:8000/docs
 - **PostgreSQL:** `localhost:5432` (`DB: mydatabase`, `User: myuser`, `Pass: mypassword`)
 
-### Comandos útiles de Docker
+### Useful Docker Commands
 
 ```bash
-# Construir imágenes y levantar todos los servicios en primer plano
+# Build images and start all services in the foreground
 docker compose up --build
 
-# Levantar en segundo plano (modo daemon)
+# Start in detached (background) mode
 docker compose up --build -d
 
-# Ver logs en tiempo real de todos los servicios
+# Follow logs from all services
 docker compose logs -f
 
-# Ver únicamente los logs del backend (útil para confirmar el volcado inicial en PostgreSQL)
+# Follow only backend logs (useful to confirm PostgreSQL seeding)
 docker compose logs -f api-backend
 
-# Detener contenedores conservando los datos almacenados en PostgreSQL
+# Stop containers while preserving PostgreSQL data
 docker compose down
 
-# Detener contenedores y eliminar el volumen db_data (fuerza un volcado limpio desde student_profiles.json)
+# Stop containers and remove the db_data volume (forces a clean re-seed from student_profiles.json)
 docker compose down -v
 ```
 
-### Variables de entorno relevantes
+### Key Environment Variables
 
-| Variable | Servicio | Valor por defecto | Propósito |
+| Variable | Service | Default | Purpose |
 | :--- | :--- | :--- | :--- |
-| `DATABASE_URL` | `api-backend` | `postgresql://myuser:mypassword@db:5432/mydatabase` | Cadena de conexión a PostgreSQL (obligatoria). |
-| `ALLOWED_ORIGINS` | `api-backend` | `http://localhost:5173,http://127.0.0.1:5173` | Lista separada por comas de orígenes permitidos por CORS. |
-| `WATCHFILES_FORCE_POLLING` | `api-backend` | `true` | Asegura detección de cambios en volúmenes montados. |
-| `VITE_API_BASE_URL` | `ui-frontend` | `http://localhost:8000` | URL base consumida por `frontend/src/services/api.ts`. |
+| `DATABASE_URL` | `api-backend` | `postgresql://myuser:mypassword@db:5432/mydatabase` | PostgreSQL connection string (required). |
+| `ALLOWED_ORIGINS` | `api-backend` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated list of allowed CORS origins. |
+| `WATCHFILES_FORCE_POLLING` | `api-backend` | `true` | Ensures reload file watching works reliably inside mounted volumes. |
+| `VITE_API_BASE_URL` | `ui-frontend` | `http://localhost:8000` | Base API URL used by `frontend/src/services/api.ts`. |
 
 ---
 
-## 3. Re-ejecución del Pipeline NLP (`backend/pipeline.py`)
+## 3. Re-running the NLP Pipeline (`backend/pipeline.py`)
 
-> **Nota:** No necesitas correr el pipeline para levantar ni probar la aplicación. Los 10,924 perfiles ya están precalculados en `backend/student_profiles.json`.
+> **Note:** Running the pipeline is optional. All 10,924 profiles are already precomputed in `backend/student_profiles.json`.
 
-Si modificas fórmulas, umbrales, categorías pedagógicas o el dataset de entrada (`backend/stanfordMOOCForumPostsSet.xlsx`), sigue estos pasos en tu entorno local:
+If you modify formulas, thresholds, CoI categories, or the input dataset (`backend/stanfordMOOCForumPostsSet.xlsx`), run the pipeline locally:
 
-### 1. Instalar dependencias del pipeline
+### 1. Install pipeline dependencies
 
-Las librerías de inferencia pesada (`torch`, `transformers`, `tqdm`) no se instalan en la imagen ligera de la API para mantener rápido el despliegue Docker. Instálalas en un entorno virtual local:
+Heavy ML packages (`torch`, `transformers`, `tqdm`) are intentionally excluded from the lightweight API Docker image. Install them in a local virtual environment:
 
 ```bash
 cd backend
 python3 -m venv .venv
-source .venv/bin/activate   # En Windows: .venv\Scripts\activate
+source .venv/bin/activate   # On Windows: .venv\Scripts\activate
 pip install -r req.txt
 pip install torch transformers tqdm
 ```
 
-### 2. Ejecutar el pipeline
+### 2. Run the pipeline
 
 ```bash
 python pipeline.py
 ```
 
-### Consideraciones técnicas del pipeline
+### Technical Notes
 
-- **Tiempo estimado:** ~12–15 minutos sobre las 28,682 publicaciones en GPU moderna (CUDA o MPS); significativamente más lento en CPU.
-- **Pruebas rápidas:** Puedes cambiar temporalmente `MAX_ROWS = None` en `backend/pipeline.py` por un entero pequeño (por ejemplo `MAX_ROWS = 200`) para validar cambios antes de correr el dataset completo.
-- **Uso de *checkpoint* (`Processed_forum_posts.csv`):**
-  - Si `Processed_forum_posts.csv` existe con etiquetas CoI vigentes, la Etapa 2 se omite y solo se ejecuta la Etapa 3 (agregación y generación de `student_profiles.json`), lo que toma segundos.
-  - Para forzar inferencia completa desde cero, elimina `Processed_forum_posts.csv` antes de correr `python pipeline.py`.
-- **Recargar cambios en PostgreSQL:** Una vez regenerado `backend/student_profiles.json`, reinicia la base limpia con:
+- **Estimated runtime:** ~12–15 minutes across all 28,682 posts on a modern GPU (CUDA or MPS); substantially slower on CPU.
+- **Quick test runs:** Temporarily set `MAX_ROWS = 200` (instead of `None`) in `backend/pipeline.py` to test changes before running the full dataset.
+- **Checkpoint behavior (`Processed_forum_posts.csv`):**
+  - If `Processed_forum_posts.csv` already contains current CoI labels, Stage 2 is skipped and only Stage 3 runs (takes seconds).
+  - To force fresh transformer inference from scratch, delete `Processed_forum_posts.csv` before running `python pipeline.py`.
+- **Reload updated profiles into PostgreSQL:**
   ```bash
   docker compose down -v
   docker compose up --build
@@ -111,23 +111,23 @@ python pipeline.py
 
 ---
 
-## 4. Ejecución de la Evaluación de Modelos (`backend/evaluate_models.py`)
+## 4. Running Model Evaluation (`backend/evaluate_models.py`)
 
-Para reproducir de manera independiente las métricas de validación contra las etiquetas humanas de Stanford (requiere `backend/stanfordMOOCForumPostsSet.xlsx` y `Processed_forum_posts.csv`):
+To independently reproduce the validation metrics against Stanford's human ground-truth labels (requires `backend/stanfordMOOCForumPostsSet.xlsx` and `Processed_forum_posts.csv`):
 
 ```bash
 python backend/evaluate_models.py
 ```
 
-El script es de solo lectura sobre los datos y regenera automáticamente:
+The script is read-only over the data and regenerates:
 - `backend/docs/model_evaluation_report.md`
 - `backend/docs/model_evaluation_metrics.json`
 
 ---
 
-## 5. Desarrollo Local del Frontend (sin Docker)
+## 5. Local Frontend Development (without Docker)
 
-Si deseas trabajar solo en la interfaz web apuntando a un backend ya levantado en `http://localhost:8000`:
+To work directly on the React frontend against a backend running at `http://localhost:8000`:
 
 ```bash
 cd frontend
@@ -135,21 +135,21 @@ pnpm install
 pnpm dev
 ```
 
-Comandos adicionales de verificación del frontend:
+Additional frontend verification commands:
 
 ```bash
-# Compilación TypeScript + bundle de producción
+# TypeScript type-check + production bundle
 pnpm build
 
-# Revisión de reglas ESLint
+# ESLint check
 pnpm lint
 ```
 
 ---
 
-## Documentación Relacionada
+## Related Documentation
 
-- [Arquitectura del Sistema](architecture.md)
-- [Esquema de Base de Datos](database.md)
-- [Pipeline NLP y Modelos Utilizados](nlp-pipeline.md)
-- [Referencia de la API REST](api-reference.md)
+- [System Architecture](architecture.md)
+- [Database Schema](database.md)
+- [NLP Pipeline & Models](nlp-pipeline.md)
+- [REST API Reference](api-reference.md)
